@@ -90,10 +90,10 @@
       <div class="ad-kpi-body">
         <div class="ad-kpi-label">Delivery rate</div>
         <div class="ad-kpi-value">{{ delivery_rate }}<small>%</small></div>
-        <div class="ad-kpi-note">{{ delivered_count }} of {{ transit_count }} transit{{ transit_count|pluralize }} delivered</div>
+        <div class="ad-kpi-note">{{ delivered_count }} delivered · {{ trucks_on_trip }} still on trip</div>
       </div>
       <svg class="ad-kpi-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-      <div class="ad-meter green" role="presentation" title="{{ delivery_rate }}% of all transits delivered">
+      <div class="ad-meter green" role="presentation" title="{{ delivery_rate }}% of dispatched trips delivered">
         <span style="width: {{ delivery_rate }}%"></span>
       </div>
     </a>

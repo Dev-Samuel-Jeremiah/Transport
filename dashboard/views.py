@@ -45,11 +45,13 @@ class AdminHomeView(AdminRequiredMixin, TemplateView):
         active_transits = Transit.objects.filter(status=Transit.Status.IN_TRANSIT)
         tonnage_rows, tonnage_total, tonnage_waybills = tonnage_by_transporter()
 
-        # Same definitions as the Analysis page: share of the fleet on a trip,
-        # and share of all transits that have been delivered.
+        # Fleet on trip: trucks on a trip as a share of the whole fleet.
+        # Delivery rate: of the trips dispatched (delivered + still on the
+        # road), the share delivered, so the two cards read against the same
+        # trucks (18 on trip + 1 delivered -> 95% and 5%) and the rate can
+        # never pass 100% as deliveries pile up.
         truck_count = Truck.objects.count()
         trucks_on_trip = Truck.objects.filter(status=Truck.Status.ON_TRIP).count()
-        transit_count = Transit.objects.count()
         delivered_count = Transit.objects.filter(status=Transit.Status.DELIVERED).count()
 
         ctx.update({
@@ -59,9 +61,8 @@ class AdminHomeView(AdminRequiredMixin, TemplateView):
             'waybill_count': Waybill.objects.count(),
             'delivered_count': delivered_count,
             'trucks_on_trip': trucks_on_trip,
-            'transit_count': transit_count,
             'trip_rate': _percent(trucks_on_trip, truck_count),
-            'delivery_rate': _percent(delivered_count, transit_count),
+            'delivery_rate': _percent(delivered_count, delivered_count + trucks_on_trip),
             'active_transit_count': active_transits.count(),
             'active_transits': active_transits.select_related('company', 'truck', 'driver')[:8],
             'recent_companies': Company.objects.order_by('-created_at')[:5],
