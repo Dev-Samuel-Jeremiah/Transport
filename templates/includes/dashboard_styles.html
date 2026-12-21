@@ -450,6 +450,196 @@
     color: var(--ad-faint);
   }
 
+  /* Long names (company, driver) share the spare width and only wrap when
+     the panel is genuinely tight, instead of forcing a sideways scrollbar.
+     base.html sizes every column to 1%; these columns opt out. */
+  .ad-table .ad-wrap {
+    width: auto;
+  }
+
+  .ad-table td.ad-wrap {
+    min-width: 150px;
+    white-space: normal;
+  }
+
+  /* ── Panel title with a sub-line ────────────────────────── */
+  .ad-title-stack {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .ad-panel-sub {
+    margin-top: 2px;
+    color: var(--ad-muted);
+    font-size: 0.75rem;
+    font-weight: 550;
+    letter-spacing: 0;
+  }
+
+  /* Chart / Table switch */
+  .ad-seg {
+    display: inline-flex;
+    flex-shrink: 0;
+    padding: 3px;
+    border: 1px solid var(--ad-line);
+    border-radius: 10px;
+    background: var(--ad-subtle);
+  }
+
+  .ad-seg button {
+    min-height: 30px;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ad-muted);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+
+  .ad-seg button.is-on {
+    background: var(--ad-surface);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    color: var(--ad-ink);
+  }
+
+  .ad-seg button:focus-visible {
+    outline: 2px solid var(--ad-primary);
+    outline-offset: 1px;
+  }
+
+  /* ── Ranked bar chart (MT loaded by transporter) ────────────
+     One series, one hue: no legend. Bars are 14px, grow from a single
+     hairline baseline, square at the base and 4px-rounded at the data end. */
+  .ad-bars {
+    --ad-bar: #2a78d6;
+    --ad-bar-other: #94a3b8;
+
+    position: relative;
+    display: grid;
+    gap: 2px;
+    padding: 12px var(--ad-pad) 16px;
+  }
+
+  .ad-bar-row {
+    display: grid;
+    grid-template-columns: minmax(140px, 32%) minmax(0, 1fr) minmax(96px, auto);
+    align-items: center;
+    gap: 14px;
+    margin: 0 -10px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    color: inherit;
+    text-decoration: none;
+    transition: background 0.12s ease;
+  }
+
+  .ad-bar-row:hover,
+  .ad-bar-row:focus-visible {
+    background: var(--ad-subtle);
+  }
+
+  .ad-bar-row:focus-visible {
+    outline: 2px solid var(--ad-primary);
+    outline-offset: -2px;
+  }
+
+  .ad-bar-name {
+    overflow: hidden;
+    color: var(--ad-ink);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ad-bar-track {
+    display: block;
+    height: 14px;
+    border-left: 1px solid #cbd5e1;
+  }
+
+  .ad-bar-fill {
+    display: block;
+    min-width: 3px;
+    max-width: 100%;
+    height: 100%;
+    border-radius: 0 4px 4px 0;
+    background: var(--ad-bar);
+    transform-origin: left center;
+    animation: ad-grow 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    transition: filter 0.12s ease;
+  }
+
+  .ad-bar-fill.other {
+    background: var(--ad-bar-other);
+  }
+
+  .ad-bar-row:hover .ad-bar-fill,
+  .ad-bar-row:focus-visible .ad-bar-fill {
+    filter: brightness(1.15);
+  }
+
+  .ad-bar-value {
+    color: var(--ad-ink);
+    font-size: 0.82rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .ad-bar-value small {
+    color: var(--ad-faint);
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+
+  .ad-tip {
+    position: absolute;
+    z-index: 5;
+    display: grid;
+    gap: 1px;
+    max-width: 260px;
+    padding: 8px 11px;
+    border: 1px solid var(--ad-line);
+    border-radius: 10px;
+    background: var(--ad-surface);
+    box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.28);
+    pointer-events: none;
+  }
+
+  .ad-tip[hidden],
+  .admin-dashboard [data-pane][hidden] {
+    display: none;
+  }
+
+  .ad-tip-value {
+    color: var(--ad-ink);
+    font-size: 0.92rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ad-tip-name {
+    color: var(--ad-text);
+    font-size: 0.76rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .ad-tip-meta {
+    color: var(--ad-muted);
+    font-size: 0.72rem;
+  }
+
+  @keyframes ad-grow {
+    from { transform: scaleX(0); }
+  }
+
   /* ── Lists in the side rail ─────────────────────────────── */
   .ad-list {
     margin: 0;
@@ -603,6 +793,10 @@
       transition: none;
       transform: none;
     }
+
+    .ad-bar-fill {
+      animation: none;
+    }
   }
 
   /* ── Responsive ─────────────────────────────────────────── */
@@ -677,6 +871,7 @@
 
     .ad-panel-head {
       min-height: 56px;
+      flex-wrap: wrap;
     }
   }
 
@@ -731,6 +926,20 @@
     .ad-panel-title {
       font-size: 0.95rem;
     }
+
+    /* Bars: name and figure on one line, the full-width bar beneath. */
+    .ad-bar-row {
+      grid-template-areas:
+        "name value"
+        "bar  bar";
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px 12px;
+      padding: 10px;
+    }
+
+    .ad-bar-name  { grid-area: name; }
+    .ad-bar-value { grid-area: value; }
+    .ad-bar-track { grid-area: bar; height: 12px; }
   }
 
   /* Very narrow phones: one button per row so labels never clip. */

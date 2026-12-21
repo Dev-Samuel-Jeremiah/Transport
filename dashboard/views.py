@@ -11,7 +11,7 @@ from transit.models import Transit, TrackingUpdate
 from transit.services import backfill_transit_weights
 from waybills.models import Waybill
 
-from .analytics import PERIOD_CHOICES, build_analytics
+from .analytics import PERIOD_CHOICES, build_analytics, tonnage_by_transporter
 
 
 @login_required
@@ -38,6 +38,7 @@ class AdminHomeView(AdminRequiredMixin, TemplateView):
                list(TruckDocument.objects.select_related('truck'))
         expiring = [d for d in docs if d.is_expiring_soon or d.is_expired]
         active_transits = Transit.objects.filter(status=Transit.Status.IN_TRANSIT)
+        tonnage_rows, tonnage_total, tonnage_waybills = tonnage_by_transporter()
 
         ctx.update({
             'company_count': Company.objects.count(),
@@ -54,6 +55,9 @@ class AdminHomeView(AdminRequiredMixin, TemplateView):
             )[:8],
             'recent_tracking': TrackingUpdate.objects.select_related('transit', 'transit__truck')[:8],
             'recent_waybills': Waybill.objects.select_related('lti', 'lti__company', 'truck', 'driver')[:8],
+            'tonnage_rows': tonnage_rows,
+            'tonnage_total': tonnage_total,
+            'tonnage_waybills': tonnage_waybills,
         })
         return ctx
 

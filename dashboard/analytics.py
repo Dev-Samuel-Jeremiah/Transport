@@ -97,6 +97,48 @@ def _num(value):
     return value
 
 
+def tonnage_by_transporter(limit=8):
+    """MT loaded per transporter, from waybill weights, biggest first.
+
+    A waybill is raised at loading, so its `weight_mt` is the tonnage that
+    company loaded. The top `limit` companies get their own bar; any others
+    fold into a single "Others" row rather than a long tail of slivers.
+    Returns (rows, total_mt, total_waybills).
+    """
+    grouped = list(
+        Waybill.objects.values('lti__company_id', 'lti__company__name')
+        .annotate(mt=Sum('weight_mt'), n=Count('id'))
+        .filter(mt__gt=0)
+        .order_by('-mt', 'lti__company__name')
+    )
+    total_mt = sum((_num(r['mt']) for r in grouped), Decimal('0'))
+    total_n = sum(r['n'] for r in grouped)
+
+    rows = [
+        {
+            'pk': r['lti__company_id'],
+            'label': r['lti__company__name'],
+            'tonnage': _num(r['mt']),
+            'waybills': r['n'],
+            'is_other': False,
+        }
+        for r in grouped[:limit]
+    ]
+    rest = grouped[limit:]
+    if rest:
+        rows.append({
+            'pk': None,
+            'label': f"Others ({len(rest)} transporters)",
+            'tonnage': sum((_num(r['mt']) for r in rest), Decimal('0')),
+            'waybills': sum(r['n'] for r in rest),
+            'is_other': True,
+        })
+
+    for row in rows:
+        row['share'] = _pct(row['tonnage'], total_mt)
+    return _ranked(rows, 'tonnage'), total_mt, total_n
+
+
 # ---------- the report ----------
 
 def build_analytics(company=None, period='all'):

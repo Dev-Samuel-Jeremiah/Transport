@@ -90,6 +90,76 @@
     {# ── Main column ──────────────────────────────────────── #}
     <div class="ad-column">
 
+      {# MT loaded by each transporter (sum of waybill weights). #}
+      <section class="ad-panel" id="tonnage-chart" aria-labelledby="tonnage-title">
+        <div class="ad-panel-head">
+          <h2 class="ad-panel-title" id="tonnage-title">
+            <span class="ad-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v14M4 7h9M4 12h14M4 17h6"/></svg>
+            </span>
+            <span class="ad-title-stack">
+              MT Loaded by Transporter
+              {% if tonnage_rows %}
+                <span class="ad-panel-sub">{{ tonnage_total|floatformat:"2g" }} MT across {{ tonnage_waybills }} waybill{{ tonnage_waybills|pluralize }}</span>
+              {% endif %}
+            </span>
+          </h2>
+          {% if tonnage_rows %}
+            <div class="ad-seg" role="group" aria-label="Show tonnage as">
+              <button type="button" class="is-on" aria-pressed="true" data-view="chart">Chart</button>
+              <button type="button" aria-pressed="false" data-view="table">Table</button>
+            </div>
+          {% endif %}
+        </div>
+
+        {% if tonnage_rows %}
+          <div class="ad-bars" data-pane="chart">
+            {% for r in tonnage_rows %}
+              {% if r.pk %}
+                <a class="ad-bar-row" href="{% url 'companies:detail' r.pk %}"
+              {% else %}
+                <div class="ad-bar-row" tabindex="0"
+              {% endif %}
+                   data-name="{{ r.label }}" data-mt="{{ r.tonnage|floatformat:'2g' }}"
+                   data-waybills="{{ r.waybills }}" data-share="{{ r.share|stringformat:'s' }}"
+                   aria-label="{{ r.label }}: {{ r.tonnage|floatformat:'2g' }} MT from {{ r.waybills }} waybill{{ r.waybills|pluralize }}, {{ r.share|stringformat:'s' }}% of all tonnage">
+                  <span class="ad-bar-name">{{ r.label }}</span>
+                  <span class="ad-bar-track" aria-hidden="true">
+                    <span class="ad-bar-fill{% if r.is_other %} other{% endif %}" style="width: {{ r.bar_pct|stringformat:'s' }}%"></span>
+                  </span>
+                  <span class="ad-bar-value" aria-hidden="true">{{ r.tonnage|floatformat:"2g" }} <small>MT</small></span>
+              {% if r.pk %}</a>{% else %}</div>{% endif %}
+            {% endfor %}
+            <div class="ad-tip" role="tooltip" hidden></div>
+          </div>
+
+          <div class="ad-table-wrap" data-pane="table" hidden>
+            <table class="ad-table">
+              <thead>
+                <tr>
+                  <th class="ad-wrap">Transporter</th>
+                  <th class="num">MT loaded</th>
+                  <th class="num">Waybills</th>
+                  <th class="num">Share</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for r in tonnage_rows %}
+                  <tr>
+                    <td class="ad-wrap">{% if r.pk %}<a class="ad-ref" href="{% url 'companies:detail' r.pk %}">{{ r.label }}</a>{% else %}{{ r.label }}{% endif %}</td>
+                    <td class="num"><strong>{{ r.tonnage|floatformat:"2g" }}</strong></td>
+                    <td class="num">{{ r.waybills }}</td>
+                    <td class="num">{{ r.share|stringformat:"s" }}%</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="ad-empty">No waybill tonnage recorded yet. Bars appear once waybills with a weight are uploaded.</div>
+        {% endif %}
+      </section>
+
       <section class="ad-panel">
         <div class="ad-panel-head">
           <h2 class="ad-panel-title">
@@ -109,9 +179,9 @@
                 <tr>
                   <th>Reference</th>
                   <th>Route</th>
-                  <th class="ad-hide-sm">Company</th>
+                  <th class="ad-hide-sm ad-wrap">Company</th>
                   <th>Truck</th>
-                  <th class="ad-hide-sm">Driver</th>
+                  <th class="ad-hide-sm ad-wrap">Driver</th>
                 </tr>
               </thead>
               <tbody>
@@ -125,9 +195,9 @@
                         {{ t.destination }}
                       </span>
                     </td>
-                    <td class="ad-hide-sm">{{ t.company.name }}</td>
+                    <td class="ad-hide-sm ad-wrap">{{ t.company.name }}</td>
                     <td><span class="ad-plate mono">{{ t.truck.registration_number }}</span></td>
-                    <td class="ad-hide-sm">{% if t.driver %}{{ t.driver.full_name }}{% else %}<span class="ad-muted">Unassigned</span>{% endif %}</td>
+                    <td class="ad-hide-sm ad-wrap">{% if t.driver %}{{ t.driver.full_name }}{% else %}<span class="ad-muted">Unassigned</span>{% endif %}</td>
                   </tr>
                 {% endfor %}
               </tbody>
@@ -155,7 +225,7 @@
               <thead>
                 <tr>
                   <th>Waybill #</th>
-                  <th class="ad-hide-sm">Company</th>
+                  <th class="ad-hide-sm ad-wrap">Company</th>
                   <th>Route</th>
                   <th class="num ad-hide-sm">Weight (MT)</th>
                   <th>Status</th>
@@ -165,7 +235,7 @@
                 {% for w in recent_waybills %}
                   <tr>
                     <td class="mono"><strong>{{ w.waybill_number }}</strong></td>
-                    <td class="ad-hide-sm">{{ w.lti.company.name }}</td>
+                    <td class="ad-hide-sm ad-wrap">{{ w.lti.company.name }}</td>
                     <td>
                       <span class="ad-route">
                         {{ w.origin }}
@@ -273,6 +343,62 @@
 </div>
 
 <script>
+  // Tonnage chart: hover/focus tooltip and the Chart / Table switch.
+  (function () {
+    var panel = document.getElementById('tonnage-chart');
+    if (!panel) return;
+    var bars = panel.querySelector('.ad-bars');
+    var tip = panel.querySelector('.ad-tip');
+
+    function line(cls, text) {
+      var el = document.createElement('span');
+      el.className = cls;
+      el.textContent = text;  // names are user data: never innerHTML
+      return el;
+    }
+
+    function show(row) {
+      var d = row.dataset;
+      var n = Number(d.waybills);
+      tip.replaceChildren(
+        line('ad-tip-value', d.mt + ' MT'),
+        line('ad-tip-name', d.name),
+        line('ad-tip-meta', n + ' waybill' + (n === 1 ? '' : 's') + ' · ' + d.share + '% of total')
+      );
+      tip.hidden = false;
+      var fill = row.querySelector('.ad-bar-fill').getBoundingClientRect();
+      var box = bars.getBoundingClientRect();
+      var x = fill.right - box.left;
+      var left = Math.max(8, Math.min(x - tip.offsetWidth / 2, box.width - tip.offsetWidth - 8));
+      tip.style.left = left + 'px';
+      tip.style.top = (row.offsetTop - tip.offsetHeight - 4) + 'px';
+    }
+
+    function hide() { tip.hidden = true; }
+
+    bars.querySelectorAll('.ad-bar-row').forEach(function (row) {
+      row.addEventListener('pointerenter', function () { show(row); });
+      row.addEventListener('focus', function () { show(row); });
+      row.addEventListener('pointerleave', hide);
+      row.addEventListener('blur', hide);
+    });
+
+    panel.querySelectorAll('.ad-seg button').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var view = button.dataset.view;
+        panel.querySelectorAll('.ad-seg button').forEach(function (b) {
+          var on = b === button;
+          b.classList.toggle('is-on', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        panel.querySelectorAll('[data-pane]').forEach(function (pane) {
+          pane.hidden = pane.dataset.pane !== view;
+        });
+        hide();
+      });
+    });
+  })();
+
   // Whole transit rows open the transit; the reference link stays the accessible target.
   document.querySelectorAll('.ad-table tr[data-href]').forEach(function (row) {
     row.addEventListener('click', function (event) {
