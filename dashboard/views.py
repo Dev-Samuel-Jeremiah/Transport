@@ -14,6 +14,11 @@ from waybills.models import Waybill
 from .analytics import PERIOD_CHOICES, build_analytics, tonnage_by_transporter
 
 
+def _percent(part, whole):
+    """Whole-number percentage, 0 when there is nothing to divide by."""
+    return round(part * 100 / whole) if whole else 0
+
+
 @login_required
 def redirect_by_role(request):
     if request.user.is_admin_role:
@@ -40,13 +45,23 @@ class AdminHomeView(AdminRequiredMixin, TemplateView):
         active_transits = Transit.objects.filter(status=Transit.Status.IN_TRANSIT)
         tonnage_rows, tonnage_total, tonnage_waybills = tonnage_by_transporter()
 
+        # Same definitions as the Analysis page: share of the fleet on a trip,
+        # and share of all transits that have been delivered.
+        truck_count = Truck.objects.count()
+        trucks_on_trip = Truck.objects.filter(status=Truck.Status.ON_TRIP).count()
+        transit_count = Transit.objects.count()
+        delivered_count = Transit.objects.filter(status=Transit.Status.DELIVERED).count()
+
         ctx.update({
             'company_count': Company.objects.count(),
             'driver_count': Driver.objects.count(),
-            'truck_count': Truck.objects.count(),
+            'truck_count': truck_count,
             'waybill_count': Waybill.objects.count(),
-            'delivered_count': Transit.objects.filter(status=Transit.Status.DELIVERED).count(),
-            'trucks_on_trip': Truck.objects.filter(status=Truck.Status.ON_TRIP).count(),
+            'delivered_count': delivered_count,
+            'trucks_on_trip': trucks_on_trip,
+            'transit_count': transit_count,
+            'trip_rate': _percent(trucks_on_trip, truck_count),
+            'delivery_rate': _percent(delivered_count, transit_count),
             'active_transit_count': active_transits.count(),
             'active_transits': active_transits.select_related('company', 'truck', 'driver')[:8],
             'recent_companies': Company.objects.order_by('-created_at')[:5],

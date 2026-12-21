@@ -133,6 +133,7 @@
     display: grid;
     grid-template-areas: "body icon";
     grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
     align-items: start;
     gap: 12px;
     overflow: hidden;
@@ -233,6 +234,55 @@
     height: 100%;
     border-radius: 0 4px 4px 0;
     background: linear-gradient(90deg, #a78bfa, var(--ad-violet));
+  }
+
+  .ad-meter.green span {
+    background: linear-gradient(90deg, #6ee7b7, var(--ad-green));
+  }
+
+  /* Percentage figures: the % sign rides smaller beside the number. */
+  .ad-kpi-value small {
+    margin-left: 2px;
+    color: var(--ad-muted);
+    font-size: 0.55em;
+    font-weight: 750;
+    letter-spacing: 0;
+  }
+
+  /* Admin row of five cards. Wide: 5 across. Laptop: 3 on top and
+     2 wider ones below (a 6-column grid, spans of 2 and 3). */
+  .ad-kpis.ad-kpis-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  @media (max-width: 1440px) {
+    .ad-kpis.ad-kpis-5 {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .ad-kpis-5 > .ad-kpi {
+      grid-column: span 2;
+    }
+
+    .ad-kpis-5 > .ad-kpi:nth-child(n + 4) {
+      grid-column: span 3;
+    }
+  }
+
+  /* Tablet and phone: two across, the fifth card takes the full row. */
+  @media (max-width: 1100px) {
+    .ad-kpis.ad-kpis-5 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ad-kpis-5 > .ad-kpi,
+    .ad-kpis-5 > .ad-kpi:nth-child(n + 4) {
+      grid-column: auto;
+    }
+
+    .ad-kpis-5 > .ad-kpi:last-child {
+      grid-column: 1 / -1;
+    }
   }
 
   /* ── Icons ──────────────────────────────────────────────── */
