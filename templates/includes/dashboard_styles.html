@@ -7,6 +7,8 @@
     --ad-faint: #94a3b8;
     --ad-line: #e2e8f0;
     --ad-line-soft: #f1f5f9;
+    --ad-surface: #ffffff;
+    --ad-subtle: #f8fafc;
     --ad-primary: #2563eb;
     --ad-primary-soft: #eff6ff;
     --ad-green: #059669;
@@ -17,11 +19,14 @@
     --ad-red-soft: #fef2f2;
     --ad-violet: #7c3aed;
     --ad-violet-soft: #f5f3ff;
-    --ad-radius: 14px;
-    --ad-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.04);
+    --ad-radius: 16px;
+    --ad-gap: 24px;
+    --ad-pad: 22px;
+    --ad-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px -6px rgba(15, 23, 42, 0.06);
+    --ad-shadow-hover: 0 2px 4px rgba(15, 23, 42, 0.04), 0 14px 30px -10px rgba(15, 23, 42, 0.16);
 
     display: grid;
-    gap: 24px;
+    gap: var(--ad-gap);
     padding-bottom: 40px;
     color: var(--ad-text);
   }
@@ -32,20 +37,25 @@
     flex-shrink: 0;
   }
 
-  /* Header */
+  /* ── Header ─────────────────────────────────────────────── */
   .ad-header {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 16px 24px;
+    gap: 18px 24px;
+  }
+
+  .ad-header > div:first-child {
+    min-width: 0;
   }
 
   .ad-date {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 0 0 6px;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin: 0 0 8px;
     color: var(--ad-muted);
     font-size: 0.8rem;
     font-weight: 600;
@@ -55,12 +65,14 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 3px 9px;
+    padding: 3px 10px;
+    border: 1px solid #a7f3d0;
     border-radius: 999px;
     background: var(--ad-green-soft);
     color: var(--ad-green);
     font-size: 0.7rem;
     font-weight: 750;
+    letter-spacing: 0.01em;
   }
 
   .ad-live::before {
@@ -68,6 +80,7 @@
     height: 6px;
     border-radius: 50%;
     background: currentColor;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.18);
     content: "";
     animation: ad-pulse 2s ease-in-out infinite;
   }
@@ -75,16 +88,19 @@
   .ad-title {
     margin: 0;
     color: var(--ad-ink);
-    font-size: clamp(1.6rem, 2.6vw, 2rem);
+    font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.1rem);
     font-weight: 800;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.035em;
     line-height: 1.15;
+    overflow-wrap: anywhere;
   }
 
   .ad-subtitle {
-    margin: 6px 0 0;
+    max-width: 60ch;
+    margin: 8px 0 0;
     color: var(--ad-muted);
-    font-size: 0.9rem;
+    font-size: 0.92rem;
+    line-height: 1.5;
   }
 
   .ad-actions {
@@ -94,7 +110,8 @@
   }
 
   .ad-actions .btn {
-    gap: 7px;
+    gap: 8px;
+    white-space: nowrap;
   }
 
   .ad-actions svg {
@@ -102,7 +119,9 @@
     height: 16px;
   }
 
-  /* KPI row */
+  /* ── KPI cards ──────────────────────────────────────────────
+     Label and figure on the left, icon top-right; the chevron only
+     shows on hover so the resting card stays quiet. */
   .ad-kpis {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -111,14 +130,16 @@
 
   .ad-kpi {
     position: relative;
-    display: flex;
-    align-items: center;
-    gap: 14px;
+    display: grid;
+    grid-template-areas: "body icon";
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 12px;
     overflow: hidden;
-    padding: 16px 18px;
+    padding: 20px 20px 18px;
     border: 1px solid var(--ad-line);
     border-radius: var(--ad-radius);
-    background: #fff;
+    background: var(--ad-surface);
     box-shadow: var(--ad-shadow);
     color: inherit;
     text-decoration: none;
@@ -127,7 +148,7 @@
 
   .ad-kpi:hover {
     border-color: #bfdbfe;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    box-shadow: var(--ad-shadow-hover);
     transform: translateY(-2px);
   }
 
@@ -137,23 +158,84 @@
   }
 
   .ad-kpi > .ad-icon {
-    width: 44px;
-    height: 44px;
-    flex-basis: 44px;
+    grid-area: icon;
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
     border-radius: 12px;
   }
 
+  .ad-kpi > .ad-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
   .ad-kpi-body {
-    flex: 1;
+    grid-area: body;
     min-width: 0;
   }
 
   .ad-kpi-label {
     color: var(--ad-muted);
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     font-weight: 650;
   }
 
+  .ad-kpi-value {
+    margin: 8px 0 6px;
+    color: var(--ad-ink);
+    font-size: 2rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .ad-kpi-note {
+    padding-right: 18px;
+    color: var(--ad-faint);
+    font-size: 0.76rem;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  .admin-dashboard .ad-kpi-chevron {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--ad-primary);
+    opacity: 0;
+    transform: translateX(-4px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+
+  .ad-kpi:hover .ad-kpi-chevron,
+  .ad-kpi:focus-visible .ad-kpi-chevron {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Fleet usage strip along the bottom edge, so it adds no height. */
+  .ad-meter {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 4px;
+    background: var(--ad-line-soft);
+  }
+
+  .ad-meter span {
+    display: block;
+    max-width: 100%;
+    height: 100%;
+    border-radius: 0 4px 4px 0;
+    background: linear-gradient(90deg, #a78bfa, var(--ad-violet));
+  }
+
+  /* ── Icons ──────────────────────────────────────────────── */
   .ad-icon {
     display: grid;
     width: 36px;
@@ -168,74 +250,29 @@
   .ad-icon.green  { background: var(--ad-green-soft);  color: var(--ad-green); }
   .ad-icon.amber  { background: var(--ad-amber-soft);  color: var(--ad-amber); }
   .ad-icon.violet { background: var(--ad-violet-soft); color: var(--ad-violet); }
+  .ad-icon.red    { background: var(--ad-red-soft);    color: var(--ad-red); }
 
-  .ad-kpi-value {
-    margin: 3px 0 2px;
-    color: var(--ad-ink);
-    font-size: 1.55rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.03em;
-    line-height: 1.1;
-  }
-
-  .ad-kpi-note {
-    overflow: hidden;
-    color: var(--ad-faint);
-    font-size: 0.74rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .admin-dashboard .ad-kpi-chevron {
-    width: 16px;
-    height: 16px;
-    color: #cbd5e1;
-    transition: color 0.18s ease, transform 0.18s ease;
-  }
-
-  .ad-kpi:hover .ad-kpi-chevron,
-  .ad-kpi:focus-visible .ad-kpi-chevron {
-    color: var(--ad-primary);
-    transform: translateX(2px);
-  }
-
-  /* Fleet usage strip along the bottom edge, so it adds no height. */
-  .ad-meter {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: 3px;
-    background: var(--ad-line-soft);
-  }
-
-  .ad-meter span {
-    display: block;
-    height: 100%;
-    background: var(--ad-violet);
-  }
-
-  /* Layout */
+  /* ── Layout ─────────────────────────────────────────────── */
   .ad-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 340px;
-    gap: 24px;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    gap: var(--ad-gap);
     align-items: start;
   }
 
   .ad-column {
     display: grid;
-    gap: 24px;
+    gap: var(--ad-gap);
     min-width: 0;
   }
 
-  /* Panels */
+  /* ── Panels ─────────────────────────────────────────────── */
   .ad-panel {
+    min-width: 0;
     overflow: hidden;
     border: 1px solid var(--ad-line);
     border-radius: var(--ad-radius);
-    background: #fff;
+    background: var(--ad-surface);
     box-shadow: var(--ad-shadow);
   }
 
@@ -244,7 +281,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 16px 20px;
+    min-height: 64px;
+    padding: 14px var(--ad-pad);
     border-bottom: 1px solid var(--ad-line);
   }
 
@@ -252,17 +290,19 @@
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
     margin: 0;
     color: var(--ad-ink);
-    font-size: 0.98rem;
+    font-size: 1rem;
     font-weight: 750;
+    letter-spacing: -0.01em;
   }
 
   .ad-panel-title .ad-icon {
-    width: 30px;
-    height: 30px;
-    flex-basis: 30px;
-    border-radius: 8px;
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+    border-radius: 9px;
   }
 
   .ad-panel-title .ad-icon svg {
@@ -271,30 +311,41 @@
   }
 
   .ad-count {
+    min-width: 22px;
     padding: 2px 8px;
     border-radius: 999px;
     background: var(--ad-line-soft);
     color: var(--ad-muted);
     font-size: 0.72rem;
     font-weight: 750;
+    text-align: center;
   }
 
   .ad-link {
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    margin: -6px -10px;
+    padding: 6px 10px;
+    border-radius: 8px;
     color: var(--ad-primary);
     font-size: 0.8rem;
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
+    transition: background 0.15s ease;
   }
 
   .ad-link:hover {
-    text-decoration: underline;
+    background: var(--ad-primary-soft);
   }
 
-  /* Tables */
+  .ad-link:focus-visible {
+    outline: 2px solid var(--ad-primary);
+    outline-offset: 1px;
+  }
+
+  /* ── Tables ─────────────────────────────────────────────── */
   .ad-table-wrap {
     overflow-x: auto;
   }
@@ -302,24 +353,24 @@
   .ad-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.84rem;
+    font-size: 0.85rem;
   }
 
   .ad-table th {
-    padding: 10px 20px;
+    padding: 11px var(--ad-pad);
     border-bottom: 1px solid var(--ad-line);
-    background: #f8fafc;
+    background: var(--ad-subtle);
     color: var(--ad-muted);
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
     text-align: left;
     text-transform: uppercase;
     white-space: nowrap;
   }
 
   .ad-table td {
-    padding: 13px 20px;
+    padding: 14px var(--ad-pad);
     border-bottom: 1px solid var(--ad-line-soft);
     color: var(--ad-text);
     vertical-align: middle;
@@ -328,7 +379,8 @@
 
   .ad-table tbody tr,
   .ad-table tbody tr:nth-child(even) {
-    background: #fff;
+    background: var(--ad-surface);
+    transition: background 0.12s ease, box-shadow 0.12s ease;
   }
 
   .ad-table tbody tr:last-child td {
@@ -340,12 +392,21 @@
   }
 
   .ad-table tbody tr:hover {
-    background: #f8fafc;
+    background: var(--ad-subtle);
+  }
+
+  .ad-table tbody tr[data-href]:hover {
+    box-shadow: inset 3px 0 0 var(--ad-primary);
   }
 
   .ad-table .num {
     text-align: right;
     font-variant-numeric: tabular-nums;
+  }
+
+  .ad-table td.ad-strong {
+    color: var(--ad-ink);
+    font-weight: 600;
   }
 
   .ad-ref {
@@ -373,20 +434,23 @@
   }
 
   .ad-plate {
-    padding: 3px 7px;
-    border: 1px solid var(--ad-line);
+    display: inline-block;
+    padding: 3px 8px;
+    border: 1px solid #cbd5e1;
     border-radius: 6px;
-    background: #f8fafc;
+    background: var(--ad-subtle);
     color: var(--ad-ink);
     font-size: 0.74rem;
     font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
   }
 
   .ad-muted {
     color: var(--ad-faint);
   }
 
-  /* Lists in the side rail */
+  /* ── Lists in the side rail ─────────────────────────────── */
   .ad-list {
     margin: 0;
     padding: 6px 0;
@@ -397,7 +461,12 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 10px 20px;
+    padding: 12px var(--ad-pad);
+    transition: background 0.12s ease;
+  }
+
+  .ad-list li:hover {
+    background: var(--ad-subtle);
   }
 
   .ad-list li + li {
@@ -409,15 +478,19 @@
     min-width: 0;
   }
 
+  /* Long company names wrap onto a second line before they are cut. */
   .ad-list-title {
-    display: block;
+    display: -webkit-box;
     overflow: hidden;
     color: var(--ad-ink);
-    font-size: 0.85rem;
+    font-size: 0.86rem;
     font-weight: 650;
+    line-height: 1.3;
     text-decoration: none;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
   }
 
   a.ad-list-title:hover {
@@ -426,35 +499,43 @@
 
   .ad-list-sub {
     display: block;
-    margin-top: 2px;
+    margin-top: 3px;
     overflow: hidden;
     color: var(--ad-faint);
-    font-size: 0.74rem;
+    font-size: 0.75rem;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
+  .ad-list .badge {
+    flex-shrink: 0;
+  }
+
   .ad-avatar {
     display: grid;
-    width: 34px;
-    height: 34px;
-    flex: 0 0 34px;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
     place-items: center;
-    border-radius: 9px;
+    border-radius: 10px;
     background: var(--ad-primary-soft);
     color: var(--ad-primary);
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     font-weight: 800;
     text-transform: uppercase;
   }
 
-  /* Empty / all-clear states */
+  .ad-avatar.green  { background: var(--ad-green-soft);  color: var(--ad-green); }
+  .ad-avatar.amber  { background: var(--ad-amber-soft);  color: var(--ad-amber); }
+  .ad-avatar.violet { background: var(--ad-violet-soft); color: var(--ad-violet); }
+
+  /* ── Empty / all-clear states ───────────────────────────── */
   .ad-empty {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
-    padding: 36px 20px;
+    gap: 10px;
+    padding: 40px var(--ad-pad);
     color: var(--ad-muted);
     font-size: 0.86rem;
     text-align: center;
@@ -462,27 +543,43 @@
 
   .ad-clear {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 16px 20px;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px var(--ad-pad);
   }
 
-  .ad-clear strong {
+  .ad-clear-mark {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--ad-green-soft);
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.08);
+    color: var(--ad-green);
+  }
+
+  .ad-clear div strong {
     display: block;
+    margin-bottom: 3px;
     color: var(--ad-ink);
-    font-size: 0.86rem;
+    font-size: 0.9rem;
   }
 
-  .ad-clear span {
+  .ad-clear div span {
+    display: block;
     color: var(--ad-muted);
-    font-size: 0.78rem;
+    font-size: 0.8rem;
+    line-height: 1.5;
   }
 
-  /* Badges */
+  /* ── Badges ─────────────────────────────────────────────── */
   .admin-dashboard .badge {
-    min-height: 22px;
-    padding: 3px 9px;
+    min-height: 24px;
+    padding: 3px 10px;
     font-size: 0.7rem;
+    white-space: nowrap;
   }
 
   .admin-dashboard .badge-danger {
@@ -495,6 +592,22 @@
     50% { opacity: 0.35; }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .ad-live::before {
+      animation: none;
+    }
+
+    .ad-kpi,
+    .ad-kpi:hover,
+    .admin-dashboard .ad-kpi-chevron {
+      transition: none;
+      transform: none;
+    }
+  }
+
+  /* ── Responsive ─────────────────────────────────────────── */
+
+  /* Laptops: the side rail drops under the tables, two panels across. */
   @media (max-width: 1280px) {
     .ad-grid {
       grid-template-columns: minmax(0, 1fr);
@@ -512,33 +625,117 @@
     }
   }
 
+  /* Tablets and phones: base.html turns the tables into cards. Here they
+     are tightened to sit flush inside the dashboard panels. */
+  @media (max-width: 1024px) {
+    .admin-dashboard {
+      --ad-gap: 18px;
+      --ad-pad: 16px;
+    }
+
+    .main .admin-dashboard table.m-table tbody tr,
+    .main .admin-dashboard table.m-table tbody tr:nth-child(even) {
+      padding: 14px var(--ad-pad);
+      border-bottom: 1px solid var(--ad-line);
+    }
+
+    .main .admin-dashboard table.m-table tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    .main .admin-dashboard table.m-table tbody td.m-title {
+      color: var(--ad-ink);
+    }
+
+    /* Numeric columns right-align in the table; in a card the label leads. */
+    .main .admin-dashboard table.m-table tbody td.num {
+      text-align: left;
+    }
+  }
+
   @media (max-width: 760px) {
     .ad-header {
       align-items: stretch;
       flex-direction: column;
     }
 
+    .ad-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .ad-actions .btn {
-      flex: 1 1 auto;
+      justify-content: center;
+      min-width: 0;
       padding-right: 10px;
       padding-left: 10px;
-      white-space: nowrap;
     }
 
     .ad-rail {
       grid-template-columns: minmax(0, 1fr);
     }
 
-
-    .ad-table th,
-    .ad-table td {
-      padding-right: 14px;
-      padding-left: 14px;
+    .ad-panel-head {
+      min-height: 56px;
     }
   }
 
-  @media (max-width: 480px) {
+  /* Phones: KPIs stay two across, with the icon above the figure. */
+  @media (max-width: 560px) {
+    .admin-dashboard {
+      --ad-radius: 14px;
+    }
+
     .ad-kpis {
+      gap: 12px;
+    }
+
+    .ad-kpi {
+      grid-template-areas:
+        "icon"
+        "body";
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      padding: 16px 14px 16px;
+    }
+
+    .ad-kpi > .ad-icon {
+      width: 36px;
+      height: 36px;
+      flex-basis: 36px;
+      border-radius: 10px;
+    }
+
+    .ad-kpi > .ad-icon svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .ad-kpi-value {
+      margin: 6px 0 4px;
+      font-size: 1.6rem;
+    }
+
+    .ad-kpi-note {
+      padding-right: 0;
+    }
+
+    .admin-dashboard .ad-kpi-chevron {
+      top: 16px;
+      bottom: auto;
+      opacity: 1;
+      color: #cbd5e1;
+      transform: none;
+    }
+
+    .ad-panel-title {
+      font-size: 0.95rem;
+    }
+  }
+
+  /* Very narrow phones: one button per row so labels never clip. */
+  @media (max-width: 360px) {
+    .ad-actions {
       grid-template-columns: minmax(0, 1fr);
     }
   }

@@ -226,6 +226,9 @@
           </ul>
         {% else %}
           <div class="ad-clear">
+            <span class="ad-clear-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+            </span>
             <div>
               <strong>All clear</strong>
               <span>Every company, driver and truck document is up to date.</span>
@@ -249,9 +252,9 @@
           <ul class="ad-list">
             {% for c in recent_companies %}
               <li>
-                <span class="ad-avatar">{{ c.name|slice:":1" }}</span>
+                <span class="ad-avatar {% cycle '' 'green' 'violet' 'amber' %}" aria-hidden="true">{{ c.name|slice:":1" }}</span>
                 <div class="ad-list-main">
-                  <a class="ad-list-title" href="{% url 'companies:detail' c.pk %}">{{ c.name }}</a>
+                  <a class="ad-list-title" href="{% url 'companies:detail' c.pk %}" title="{{ c.name }}">{{ c.name }}</a>
                   <span class="ad-list-sub">Joined {{ c.created_at|date:"j M Y" }}</span>
                 </div>
                 <span class="badge {% if c.is_active %}badge-ok{% else %}badge-neutral{% endif %}">
