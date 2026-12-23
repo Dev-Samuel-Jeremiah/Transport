@@ -4,9 +4,9 @@ from django.utils import timezone
 from django.views.generic import TemplateView
 
 from accounts.permissions import AdminRequiredMixin, CompanyRequiredMixin
-from companies.models import Company, CompanyDocument
-from drivers.models import Driver, DriverDocument
-from trucks.models import Truck, TruckDocument
+from companies.models import Company
+from drivers.models import Driver
+from trucks.models import Truck
 from transit.models import Transit, TrackingUpdate
 from transit.services import backfill_transit_weights
 from waybills.models import Waybill
@@ -38,10 +38,6 @@ class AdminHomeView(AdminRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
 
-        docs = list(CompanyDocument.objects.select_related('company')) + \
-               list(DriverDocument.objects.select_related('driver')) + \
-               list(TruckDocument.objects.select_related('truck'))
-        expiring = [d for d in docs if d.is_expiring_soon or d.is_expired]
         active_transits = Transit.objects.filter(status=Transit.Status.IN_TRANSIT)
         tonnage_rows, tonnage_total, tonnage_waybills = tonnage_by_transporter()
 
@@ -65,10 +61,6 @@ class AdminHomeView(AdminRequiredMixin, TemplateView):
             'delivery_rate': _percent(delivered_count, delivered_count + trucks_on_trip),
             'active_transit_count': active_transits.count(),
             'active_transits': active_transits.select_related('company', 'truck', 'driver')[:8],
-            'recent_companies': Company.objects.order_by('-created_at')[:5],
-            'expiring_documents': sorted(
-                expiring, key=lambda d: (d.expiry_date is None, d.expiry_date)
-            )[:8],
             'recent_tracking': TrackingUpdate.objects.select_related('transit', 'transit__truck')[:8],
             'recent_waybills': Waybill.objects.select_related('lti', 'lti__company', 'truck', 'driver')[:8],
             'tonnage_rows': tonnage_rows,

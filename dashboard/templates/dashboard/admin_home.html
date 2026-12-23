@@ -229,10 +229,8 @@
     </section>
   </div>
 
-  <div class="ad-grid">
-
-    {# ── Main column ──────────────────────────────────────── #}
-    <div class="ad-column">
+  {# ── Tables: active transits and recent waybills (full width) ── #}
+  <div class="ad-column">
 
       <section class="ad-panel">
         <div class="ad-panel-head">
@@ -333,86 +331,6 @@
         {% endif %}
       </section>
 
-    </div>
-
-    {# ── Side rail ────────────────────────────────────────── #}
-    <aside class="ad-column ad-rail">
-
-      <section class="ad-panel">
-        <div class="ad-panel-head">
-          <h2 class="ad-panel-title">
-            <span class="ad-icon {% if expiring_documents %}amber{% else %}green{% endif %}">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>{% if expiring_documents %}<path d="M12 8v4M12 16h.01"/>{% else %}<path d="M9 12l2 2 4-4"/>{% endif %}</svg>
-            </span>
-            Document Alerts
-            {% if expiring_documents %}<span class="ad-count">{{ expiring_documents|length }}</span>{% endif %}
-          </h2>
-        </div>
-
-        {% if expiring_documents %}
-          <ul class="ad-list">
-            {% for doc in expiring_documents %}
-              <li>
-                <div class="ad-list-main">
-                  <span class="ad-list-title">{{ doc.get_doc_type_display }}</span>
-                  <span class="ad-list-sub">
-                    {% firstof doc.company.name doc.driver.full_name doc.truck.registration_number %}
-                    · {{ doc.expiry_date|date:"j M Y"|default:"No date" }}
-                  </span>
-                </div>
-                {% if doc.is_expired %}
-                  <span class="badge badge-danger">Expired</span>
-                {% else %}
-                  <span class="badge badge-warn">Expiring</span>
-                {% endif %}
-              </li>
-            {% endfor %}
-          </ul>
-        {% else %}
-          <div class="ad-clear">
-            <span class="ad-clear-mark" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-            </span>
-            <div>
-              <strong>All clear</strong>
-              <span>Every company, driver and truck document is up to date.</span>
-            </div>
-          </div>
-        {% endif %}
-      </section>
-
-      <section class="ad-panel">
-        <div class="ad-panel-head">
-          <h2 class="ad-panel-title">
-            <span class="ad-icon green">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5l8-3v19M4 9h8M16 8h4v13h-4zM8 13h1M8 17h1M16 12h1M16 16h1"/></svg>
-            </span>
-            New Companies
-          </h2>
-          <a href="{% url 'companies:list' %}" class="ad-link">View all →</a>
-        </div>
-
-        {% if recent_companies %}
-          <ul class="ad-list">
-            {% for c in recent_companies %}
-              <li>
-                <span class="ad-avatar {% cycle '' 'green' 'violet' 'amber' %}" aria-hidden="true">{{ c.name|slice:":1" }}</span>
-                <div class="ad-list-main">
-                  <a class="ad-list-title" href="{% url 'companies:detail' c.pk %}" title="{{ c.name }}">{{ c.name }}</a>
-                  <span class="ad-list-sub">Joined {{ c.created_at|date:"j M Y" }}</span>
-                </div>
-                <span class="badge {% if c.is_active %}badge-ok{% else %}badge-neutral{% endif %}">
-                  {{ c.get_status_display }}
-                </span>
-              </li>
-            {% endfor %}
-          </ul>
-        {% else %}
-          <div class="ad-empty">No companies registered yet.</div>
-        {% endif %}
-      </section>
-
-    </aside>
   </div>
 </div>
 
