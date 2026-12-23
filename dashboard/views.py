@@ -11,7 +11,7 @@ from transit.models import Transit, TrackingUpdate
 from transit.services import backfill_transit_weights
 from waybills.models import Waybill
 
-from .analytics import PERIOD_CHOICES, build_analytics, tonnage_by_transporter
+from .analytics import PERIOD_CHOICES, build_analytics, dispatch_split, tonnage_by_transporter
 
 
 def _percent(part, whole):
@@ -74,6 +74,8 @@ class AdminHomeView(AdminRequiredMixin, TemplateView):
             'tonnage_rows': tonnage_rows,
             'tonnage_total': tonnage_total,
             'tonnage_waybills': tonnage_waybills,
+            'dispatch_slices': dispatch_split(trucks_on_trip, delivered_count),
+            'dispatch_total': trucks_on_trip + delivered_count,
         })
         return ctx
 

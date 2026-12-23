@@ -139,6 +139,52 @@ def tonnage_by_transporter(limit=8):
     return _ranked(rows, 'tonnage'), total_mt, total_n
 
 
+# Colours follow the KPI cards beside the pie (validated pair: CVD ΔE 25.2,
+# normal-vision ΔE 34.7, both >= 3:1 on white).
+DISPATCH_COLORS = {'ON_TRIP': '#7c3aed', 'DELIVERED': '#059669'}
+
+# Gap between slices, in % of the circle (≈2px at the rendered size).
+_SLICE_GAP = 0.6
+
+
+def dispatch_split(on_trip, delivered):
+    """Slices for the on-trip vs delivered pie.
+
+    The whole is the trucks dispatched (on trip + delivered), so the two
+    shares always add up to 100 and match the KPI cards. Each slice carries
+    its SVG stroke geometry (`dash`, `offset`, in % of the circumference) so
+    the template only loops. Returns [] when nothing has been dispatched.
+    """
+    total = on_trip + delivered
+    if not total:
+        return []
+
+    delivered_pct = round(delivered * 100 / total)
+    parts = [
+        ('ON_TRIP', 'On trip', on_trip, 100 - delivered_pct),
+        ('DELIVERED', 'Delivered', delivered, delivered_pct),
+    ]
+    drawn = [p for p in parts if p[2] > 0]
+    gap = _SLICE_GAP if len(drawn) > 1 else 0
+
+    slices, start = [], 0.0
+    for key, label, count, pct in parts:
+        share = count * 100 / total
+        slices.append({
+            'key': key,
+            'label': label,
+            'count': count,
+            'pct': pct,
+            'color': DISPATCH_COLORS[key],
+            # stroke-dasharray "dash rest" and a negative offset to its start.
+            'dash': f"{max(share - gap, 0):.2f}",
+            'rest': f"{100 - max(share - gap, 0):.2f}",
+            'offset': f"{-(start + gap / 2):.2f}",
+        })
+        start += share
+    return slices
+
+
 # ---------- the report ----------
 
 def build_analytics(company=None, period='all'):

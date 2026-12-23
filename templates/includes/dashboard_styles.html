@@ -690,6 +690,151 @@
     from { transform: scaleX(0); }
   }
 
+  /* Chart row: bar chart and pie panels share one height. */
+  .ad-grid-charts {
+    align-items: stretch;
+  }
+
+  #dispatch-pie {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #dispatch-pie > .ad-pie,
+  #dispatch-pie > .ad-empty {
+    flex: 1;
+    align-content: center;
+    justify-content: center;
+  }
+
+  /* ── Pie: on trip vs delivered ──────────────────────────────
+     A ring of SVG strokes (one circle per slice, 2px surface gaps) with
+     the dispatched total in the middle; the legend carries every figure. */
+  .ad-pie {
+    display: grid;
+    justify-items: center;
+    gap: 18px;
+    padding: 20px var(--ad-pad) 18px;
+  }
+
+  .ad-pie-figure {
+    position: relative;
+    width: min(100%, 176px);
+    aspect-ratio: 1;
+  }
+
+  .admin-dashboard .ad-pie-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    transform: rotate(-90deg);
+  }
+
+  .ad-pie-slice {
+    fill: none;
+    stroke-width: 7;
+    cursor: pointer;
+    transition: opacity 0.15s ease, stroke-width 0.15s ease;
+    animation: ad-pie-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  #dispatch-pie.has-focus .ad-pie-slice {
+    opacity: 0.35;
+  }
+
+  #dispatch-pie.has-focus .ad-pie-slice.is-on {
+    opacity: 1;
+    stroke-width: 8.2;
+  }
+
+  .ad-pie-center {
+    position: absolute;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    pointer-events: none;
+    inset: 0;
+  }
+
+  .ad-pie-center strong {
+    color: var(--ad-ink);
+    font-size: 1.9rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .ad-pie-center span {
+    margin-top: 4px;
+    color: var(--ad-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .ad-pie-legend {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ad-pie-legend li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    cursor: default;
+    transition: background 0.12s ease;
+  }
+
+  .ad-pie-legend li:hover,
+  .ad-pie-legend li.is-on {
+    background: var(--ad-subtle);
+  }
+
+  .ad-pie-legend li:focus-visible {
+    outline: 2px solid var(--ad-primary);
+    outline-offset: -2px;
+  }
+
+  .ad-swatch {
+    width: 12px;
+    height: 12px;
+    flex: 0 0 12px;
+    border-radius: 4px;
+  }
+
+  .ad-legend-name {
+    flex: 1;
+    min-width: 0;
+    color: var(--ad-ink);
+    font-size: 0.84rem;
+    font-weight: 650;
+  }
+
+  .ad-legend-name small {
+    display: block;
+    color: var(--ad-faint);
+    font-size: 0.72rem;
+    font-weight: 500;
+  }
+
+  .ad-legend-pct {
+    color: var(--ad-ink);
+    font-size: 1rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @keyframes ad-pie-in {
+    from { stroke-dasharray: 0 100; }
+  }
+
   /* ── Lists in the side rail ─────────────────────────────── */
   .ad-list {
     margin: 0;
@@ -844,22 +989,46 @@
       transform: none;
     }
 
-    .ad-bar-fill {
+    .ad-bar-fill,
+    .ad-pie-slice {
       animation: none;
     }
   }
 
   /* ── Responsive ─────────────────────────────────────────── */
 
-  /* Laptops: the side rail drops under the tables, two panels across. */
-  @media (max-width: 1280px) {
-    .ad-grid {
+  /* Laptops: the side rail drops under the tables (which then keep every
+     column in view), two panels across. The chart row stays side by side. */
+  @media (max-width: 1440px) {
+    .ad-grid:not(.ad-grid-charts) {
       grid-template-columns: minmax(0, 1fr);
     }
 
     .ad-rail {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       align-items: start;
+    }
+  }
+
+  /* Narrower: the pie moves under the bar chart, donut and legend side by
+     side so the wide panel isn't one tall column. */
+  @media (max-width: 1180px) {
+    .ad-grid-charts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ad-grid-charts .ad-pie {
+      grid-template-columns: auto minmax(0, 340px);
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .ad-grid-charts .ad-pie {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
     }
   }
 
