@@ -1,9 +1,23 @@
 {% comment %}
-  Photo card for a truck profile. Click the photo to open it full size.
-  Usage: {% include "includes/truck_photo_card.html" with truck=truck can_edit=True %}
+  Photo card for a truck profile: view the photo full size, and attach,
+  change or remove it.
+  Usage: {% url 'trucks:admin_photo' truck.pk as photo_action %}
+         {% include "includes/truck_photo_card.html" with truck=truck photo_action=photo_action %}
+  Picking a file uploads it straight away; without JavaScript a Save button shows.
 {% endcomment %}
-<div class="card card-pad">
-  <h2 class="section-title">Photo</h2>
+<div class="card card-pad truck-photo-card">
+  <div class="truck-photo-head">
+    <h2 class="section-title">Photo</h2>
+    {% if truck.photo and photo_action %}
+      <form method="post" action="{{ photo_action }}"
+            onsubmit="return confirm('Remove the photo of {{ truck.registration_number|escapejs }}?');">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="remove">
+        <button type="submit" class="btn btn-outline btn-sm truck-photo-remove">Remove</button>
+      </form>
+    {% endif %}
+  </div>
+
   {% if truck.photo %}
     <a class="truck-photo" href="{{ truck.photo.url }}" target="_blank" rel="noopener"
        title="Open the full-size photo in a new tab">
@@ -16,10 +30,39 @@
   {% else %}
     <div class="truck-photo-empty">
       {% include "includes/truck_avatar.html" with truck=truck size="xl" %}
-      <p class="text-muted">
-        No photo uploaded yet.
-        {% if can_edit %}Add one with <strong>Edit</strong>.{% else %}The company can add one when editing this truck.{% endif %}
-      </p>
+      <p class="text-muted">No photo uploaded yet. Attach one so this truck is easy to recognise in every list.</p>
     </div>
   {% endif %}
+
+  {% if photo_action %}
+    <form class="truck-photo-upload" method="post" action="{{ photo_action }}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="file" name="photo" id="truck-photo-input-{{ truck.pk }}" accept="image/*" class="truck-photo-input" required>
+      <label for="truck-photo-input-{{ truck.pk }}" class="btn btn-primary btn-sm truck-photo-pick">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span class="truck-photo-pick-text">{% if truck.photo %}Change photo{% else %}Upload photo{% endif %}</span>
+      </label>
+      <noscript><button type="submit" class="btn btn-outline btn-sm">Save photo</button></noscript>
+      <span class="helptext">JPG or PNG, up to 8 MB.</span>
+    </form>
+  {% endif %}
 </div>
+<script>
+  (function () {
+    var input = document.getElementById('truck-photo-input-{{ truck.pk }}');
+    if (!input) return;
+    input.addEventListener('change', function () {
+      if (!input.files.length) return;
+      var file = input.files[0];
+      if (file.size > 8 * 1024 * 1024) {
+        alert('That photo is too large. Please choose an image under 8 MB.');
+        input.value = '';
+        return;
+      }
+      var label = input.form.querySelector('.truck-photo-pick');
+      label.classList.add('is-busy');
+      label.querySelector('.truck-photo-pick-text').textContent = 'Uploading…';
+      input.form.submit();
+    });
+  })();
+</script>

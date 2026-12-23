@@ -80,7 +80,8 @@
   </div>
 
   <div class="stack">
-  {% include "includes/truck_photo_card.html" with truck=truck can_edit=True %}
+  {% url 'trucks:company_photo' truck.pk as photo_action %}
+  {% include "includes/truck_photo_card.html" with truck=truck photo_action=photo_action %}
 
   <div class="card card-pad">
     <h2 class="section-title">Documents</h2>

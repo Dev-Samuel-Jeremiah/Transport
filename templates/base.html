@@ -681,6 +681,69 @@
       font-size: 0.86rem;
     }
 
+    .truck-photo-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .truck-photo-head form {
+      margin: 0;
+    }
+
+    .truck-photo-remove {
+      border-color: #fecaca;
+      color: #b91c1c;
+    }
+
+    .truck-photo-remove:hover {
+      background: #fef2f2;
+    }
+
+    .truck-photo-upload {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin: 16px 0 0;
+    }
+
+    /* The real file input stays in the page (so it works with keyboard and
+       screen readers) but is hidden behind its button-styled label. */
+    .truck-photo-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    .truck-photo-pick {
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .truck-photo-pick svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .truck-photo-input:focus-visible + .truck-photo-pick {
+      outline: 2px solid #2563eb;
+      outline-offset: 2px;
+    }
+
+    .truck-photo-pick.is-busy {
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .truck-photo-upload .helptext {
+      margin: 0;
+    }
+
     .text-muted {
       color: var(--slate-500);
     }

@@ -22,6 +22,27 @@ class TruckForm(forms.ModelForm):
         self.fields['photo'].help_text = "Optional. JPG or PNG works best."
 
 
+class TruckPhotoForm(forms.ModelForm):
+    """Attach or replace just the truck's photo (from the Photo card)."""
+
+    MAX_MB = 8  # the live server's upload limit sits just above 9 MB
+
+    class Meta:
+        model = Truck
+        fields = ['photo']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['photo'].required = True
+        self.fields['photo'].widget.attrs['accept'] = 'image/*'
+
+    def clean_photo(self):
+        photo = self.cleaned_data.get('photo')
+        if photo and getattr(photo, 'size', 0) > self.MAX_MB * 1024 * 1024:
+            raise forms.ValidationError(f"The photo is too large. Please use an image under {self.MAX_MB} MB.")
+        return photo
+
+
 class TruckConsignmentUpdateForm(forms.ModelForm):
     """Quick update for the load currently on the truck — these change with
     every trip, so they're editable separately from the truck's core details."""

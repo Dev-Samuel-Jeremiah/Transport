@@ -7,8 +7,38 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView, V
 
 from accounts.permissions import AdminRequiredMixin, CompanyRequiredMixin
 
-from .forms import TruckConsignmentUpdateForm, TruckDocumentForm, TruckForm, TruckLocationUpdateForm
+from .forms import (
+    TruckConsignmentUpdateForm, TruckDocumentForm, TruckForm, TruckLocationUpdateForm, TruckPhotoForm,
+)
 from .models import Truck
+
+
+def _update_truck_photo(request, truck):
+    """Shared by the admin and company Photo cards: upload/replace the photo,
+    or remove it when the form posts action=remove. The replaced file is
+    deleted from storage so old photos don't pile up."""
+    plate = truck.registration_number
+
+    if request.POST.get('action') == 'remove':
+        if truck.photo:
+            truck.photo.delete(save=True)
+            messages.success(request, f"Photo removed from {plate}.")
+        return
+
+    if 'photo' not in request.FILES:
+        messages.error(request, "Please choose a photo to upload.")
+        return
+
+    old_name = truck.photo.name if truck.photo else ''
+    form = TruckPhotoForm(request.POST, request.FILES, instance=truck)
+    if form.is_valid():
+        form.save()
+        if old_name and old_name != truck.photo.name:
+            truck.photo.storage.delete(old_name)
+        messages.success(request, f"Photo saved for {plate}.")
+    else:
+        errors = form.errors.get('photo') or ["Please choose a JPG or PNG image."]
+        messages.error(request, "Could not save the photo: " + " ".join(errors))
 
 
 # ---------- Admin: track all trucks, view documents (read-only oversight) ----------
@@ -49,6 +79,15 @@ class AdminTruckDetailView(AdminRequiredMixin, DetailView):
         ctx['documents'] = self.object.documents.all()
         ctx['transits'] = self.object.transits.all()[:10]
         return ctx
+
+
+class AdminTruckPhotoView(AdminRequiredMixin, View):
+    """Attach, replace or remove a truck's photo from its admin profile."""
+
+    def post(self, request, pk):
+        truck = get_object_or_404(Truck, pk=pk)
+        _update_truck_photo(request, truck)
+        return redirect('trucks:admin_detail', pk=truck.pk)
 
 
 class AdminTruckBulkDeleteView(AdminRequiredMixin, View):
@@ -157,6 +196,15 @@ class CompanyTruckUpdateView(CompanyRequiredMixin, UpdateView):
     def get_success_url(self):
         messages.success(self.request, "Truck details updated.")
         return reverse_lazy('trucks:company_detail', kwargs={'pk': self.object.pk})
+
+
+class CompanyTruckPhotoView(CompanyRequiredMixin, View):
+    """Attach, replace or remove the photo of one of the company's own trucks."""
+
+    def post(self, request, pk):
+        truck = get_object_or_404(Truck, pk=pk, company=self.get_company())
+        _update_truck_photo(request, truck)
+        return redirect('trucks:company_detail', pk=truck.pk)
 
 
 class CompanyTruckDocumentUploadView(CompanyRequiredMixin, View):
