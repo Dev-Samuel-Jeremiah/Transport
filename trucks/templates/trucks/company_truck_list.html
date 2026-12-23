@@ -103,7 +103,6 @@
     <table>
       <thead>
         <tr>
-          <th></th>
           <th>Plate No.</th><th>LTI No.</th><th>Waybill No.</th><th>Origin</th><th>Destination</th><th>Driver</th>
           <th>Status</th><th>Commodities</th><th>Truck Position</th>
           
@@ -113,13 +112,11 @@
         {% for t in trucks %}
         <tr>
           <td>
-            {% if t.photo %}
-              <img src="{{ t.photo.url }}" alt="" style="width:36px; height:36px; object-fit:cover; border-radius:6px; border:1px solid var(--slate-200);">
-            {% else %}
-              <div style="width:36px; height:36px; border-radius:6px; border:1px dashed var(--slate-200);"></div>
-            {% endif %}
+            <a class="truck-plate" href="{% url 'trucks:company_detail' t.pk %}">
+              {% include "includes/truck_avatar.html" with truck=t %}
+              <strong class="mono">{{ t.registration_number }}</strong>
+            </a>
           </td>
-          <td><a class="mono" href="{% url 'trucks:company_detail' t.pk %}"><strong>{{ t.registration_number }}</strong></a></td>
           <td class="mono text-muted">{{ t.lti_number|default:"—" }}</td>
           <td class="mono text-muted">{{ t.waybill_number|default:"—" }}</td>
           <td class="text-muted">{{ t.origin|default:"—" }}</td>

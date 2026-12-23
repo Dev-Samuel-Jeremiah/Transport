@@ -576,6 +576,111 @@
       font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
     }
 
+    /* ---- Truck avatar: photo, or the plate's first two characters ---- */
+    .truck-avatar {
+      display: inline-grid;
+      width: 36px;
+      height: 36px;
+      flex: 0 0 36px;
+      place-items: center;
+      border: 1px solid var(--slate-200);
+      border-radius: 9px;
+      background: var(--slate-100);
+      object-fit: cover;
+      vertical-align: middle;
+    }
+
+    .truck-avatar-initials {
+      border-color: #dbeafe;
+      background: linear-gradient(135deg, #eff6ff, #dbeafe);
+      color: #1d4ed8;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .truck-avatar-lg {
+      width: 64px;
+      height: 64px;
+      flex-basis: 64px;
+      border-radius: 14px;
+      font-size: 1.2rem;
+    }
+
+    .truck-avatar-xl {
+      width: 96px;
+      height: 96px;
+      flex-basis: 96px;
+      border-radius: 18px;
+      font-size: 1.8rem;
+    }
+
+    /* Plate cell in truck lists: avatar + plate on one line. */
+    .truck-plate {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .truck-plate:hover strong {
+      text-decoration: underline;
+    }
+
+    /* Photo card on a truck profile. */
+    .truck-photo {
+      position: relative;
+      display: block;
+      overflow: hidden;
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      background: var(--slate-100);
+    }
+
+    .truck-photo img {
+      display: block;
+      width: 100%;
+      max-height: 340px;
+      object-fit: cover;
+      transition: transform 0.25s ease;
+    }
+
+    .truck-photo:hover img {
+      transform: scale(1.02);
+    }
+
+    .truck-photo-hint {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      color: #ffffff;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .truck-photo-hint svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .truck-photo-empty {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .truck-photo-empty p {
+      margin: 0;
+      font-size: 0.86rem;
+    }
+
     .text-muted {
       color: var(--slate-500);
     }

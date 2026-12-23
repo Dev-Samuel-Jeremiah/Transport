@@ -1,0 +1,7 @@
+{% comment %}
+  A truck's photo, or its plate initials when it has none.
+  Usage: {% include "includes/truck_avatar.html" with truck=t %}
+         {% include "includes/truck_avatar.html" with truck=truck size="lg" %}
+  Sizes: default 36px (lists), "lg" 64px (page headers), "xl" 96px (empty photo card).
+  In lists the plate sits right beside it, so the image is decorative (alt="").
+{% endcomment %}{% if truck.photo %}<img class="truck-avatar{% if size %} truck-avatar-{{ size }}{% endif %}" src="{{ truck.photo.url }}" alt="" loading="lazy">{% else %}<span class="truck-avatar truck-avatar-initials{% if size %} truck-avatar-{{ size }}{% endif %}" aria-hidden="true">{{ truck.plate_initials }}</span>{% endif %}

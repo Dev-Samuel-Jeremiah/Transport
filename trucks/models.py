@@ -66,6 +66,13 @@ class Truck(models.Model):
     def has_live_gps(self):
         return bool(self.gps_device_id and self.latitude and self.longitude)
 
+    @property
+    def plate_initials(self):
+        """First two letters/digits of the plate ("FKA 498 XA" -> "FK"),
+        shown in place of a photo when the truck has none."""
+        chars = [c for c in self.registration_number if c.isalnum()]
+        return ''.join(chars[:2]).upper() or '?'
+
 
 class TruckDocument(models.Model):
     class DocType(models.TextChoices):

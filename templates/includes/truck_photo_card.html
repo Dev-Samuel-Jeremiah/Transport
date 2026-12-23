@@ -1,0 +1,25 @@
+{% comment %}
+  Photo card for a truck profile. Click the photo to open it full size.
+  Usage: {% include "includes/truck_photo_card.html" with truck=truck can_edit=True %}
+{% endcomment %}
+<div class="card card-pad">
+  <h2 class="section-title">Photo</h2>
+  {% if truck.photo %}
+    <a class="truck-photo" href="{{ truck.photo.url }}" target="_blank" rel="noopener"
+       title="Open the full-size photo in a new tab">
+      <img src="{{ truck.photo.url }}" alt="Photo of truck {{ truck.registration_number }}">
+      <span class="truck-photo-hint">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14L21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+        View full size
+      </span>
+    </a>
+  {% else %}
+    <div class="truck-photo-empty">
+      {% include "includes/truck_avatar.html" with truck=truck size="xl" %}
+      <p class="text-muted">
+        No photo uploaded yet.
+        {% if can_edit %}Add one with <strong>Edit</strong>.{% else %}The company can add one when editing this truck.{% endif %}
+      </p>
+    </div>
+  {% endif %}
+</div>

@@ -81,7 +81,12 @@
           <td class="checkbox-cell">
             <input type="checkbox" name="truck_ids" value="{{ t.pk }}" class="row-checkbox">
           </td>
-          <td><a class="mono" href="{% url 'trucks:admin_detail' t.pk %}"><strong>{{ t.registration_number }}</strong></a></td>
+          <td>
+            <a class="truck-plate" href="{% url 'trucks:admin_detail' t.pk %}">
+              {% include "includes/truck_avatar.html" with truck=t %}
+              <strong class="mono">{{ t.registration_number }}</strong>
+            </a>
+          </td>
           <td><a href="{% url 'companies:detail' t.company.pk %}">{{ t.company.name }}</a></td>
           <td>{{ t.assigned_driver.full_name|default:"—" }}</td>
           <td>

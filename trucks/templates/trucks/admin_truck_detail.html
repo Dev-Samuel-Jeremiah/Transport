@@ -2,10 +2,13 @@
 {% block title %}{{ truck.registration_number }} · Freightline{% endblock %}
 {% block content %}
 <div class="page-header">
-  <div>
-    <p class="page-eyebrow"><a href="{% url 'companies:detail' truck.company.pk %}">{{ truck.company.name }}</a></p>
-    <h1 class="page-title mono">{{ truck.registration_number }}</h1>
-    <p class="page-subtitle">{{ truck.make }} {{ truck.model }} {% if truck.year %}· {{ truck.year }}{% endif %}</p>
+  <div style="display:flex; align-items:center; gap:16px; min-width:0;">
+    {% include "includes/truck_avatar.html" with truck=truck size="lg" %}
+    <div style="min-width:0;">
+      <p class="page-eyebrow"><a href="{% url 'companies:detail' truck.company.pk %}">{{ truck.company.name }}</a></p>
+      <h1 class="page-title mono">{{ truck.registration_number }}</h1>
+      <p class="page-subtitle">{{ truck.make }} {{ truck.model }} {% if truck.year %}· {{ truck.year }}{% endif %}</p>
+    </div>
   </div>
 </div>
 
@@ -60,6 +63,9 @@
     </div>
   </div>
 
+  <div class="stack">
+  {% include "includes/truck_photo_card.html" with truck=truck %}
+
   <div class="card card-pad">
     <h2 class="section-title">Documents</h2>
     {% if documents %}
@@ -81,6 +87,7 @@
     {% else %}
       <p class="text-muted">No documents on file for this truck.</p>
     {% endif %}
+  </div>
   </div>
 </div>
 {% endblock %}
