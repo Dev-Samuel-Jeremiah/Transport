@@ -634,6 +634,7 @@
             <th>Driver</th>
             <th>MT</th>
             <th>Status</th>
+            <th>Country</th>
             <th>Truck Position</th>
             <th>Created</th>
             <th>Update Status</th>
@@ -669,10 +670,16 @@
               </span>
             </td>
 
+            <td data-label="Country">
+              {% url 'trucks:company_country' t.truck.pk as country_action %}
+              {% include "includes/country_select.html" with truck=t.truck action=country_action %}
+            </td>
+
             <td data-label="Truck Position">
               <div class="position-cell">
                 <span class="position-text">{{ t.truck.last_known_location|default:"—" }}</span>
-            </div>
+              </div>
+            </td>
 
             <td class="date-cell" data-label="Created">
               {{ t.created_at|date:"d M Y" }}

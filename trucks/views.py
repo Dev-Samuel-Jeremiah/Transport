@@ -3,6 +3,7 @@ from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import CreateView, DetailView, ListView, UpdateView, View
 
 from accounts.permissions import AdminRequiredMixin, CompanyRequiredMixin
@@ -42,6 +43,41 @@ def _update_truck_photo(request, truck):
 
 
 # ---------- Admin: track all trucks, view documents (read-only oversight) ----------
+
+def _update_truck_country(request, truck, fallback):
+    """Save the Country dropdown from a Transits page, then go back there."""
+    country = request.POST.get('current_country', '')
+    if country in Truck.Country.values or country == '':
+        truck.current_country = country
+        truck.save(update_fields=['current_country'])
+        if country:
+            messages.success(
+                request, f"{truck.registration_number}: country set to {truck.get_current_country_display()}."
+            )
+        else:
+            messages.success(request, f"{truck.registration_number}: country cleared.")
+    else:
+        messages.error(request, "Please choose Nigeria, Cameroon or Chad.")
+
+    next_url = request.POST.get('next')
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return redirect(next_url)
+    return redirect(fallback)
+
+
+class AdminTruckCountryView(AdminRequiredMixin, View):
+    def post(self, request, pk):
+        truck = get_object_or_404(Truck, pk=pk)
+        return _update_truck_country(request, truck, 'transit:admin_list')
+
+
+class CompanyTruckCountryView(CompanyRequiredMixin, View):
+    def post(self, request, pk):
+        truck = get_object_or_404(Truck, pk=pk, company=self.get_company())
+        return _update_truck_country(request, truck, 'transit:company_list')
+
 
 class AdminTruckListView(AdminRequiredMixin, ListView):
     """The admin's truck-tracking board across every company."""

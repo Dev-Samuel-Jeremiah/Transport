@@ -13,6 +13,11 @@ class Truck(models.Model):
         MAINTENANCE = 'MAINTENANCE', 'Under Maintenance'
         INACTIVE = 'INACTIVE', 'Inactive'
 
+    class Country(models.TextChoices):
+        NIGERIA = 'NG', 'Nigeria'
+        CAMEROON = 'CM', 'Cameroon'
+        CHAD = 'TD', 'Chad'
+
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='trucks')
     registration_number = models.CharField(max_length=40, unique=True)
     photo = models.ImageField(
@@ -47,6 +52,10 @@ class Truck(models.Model):
         help_text="Free-text location entered manually, e.g. 'Lagos-Ibadan Expressway, KM 25'."
     )
     last_location_updated_at = models.DateTimeField(null=True, blank=True)
+    current_country = models.CharField(
+        max_length=2, choices=Country.choices, blank=True,
+        help_text="Country the truck is in now, set from the Transits pages."
+    )
 
     # --- GPS-ready fields (populated automatically once a GPS device/API is integrated) ---
     gps_device_id = models.CharField(max_length=80, blank=True, help_text="External GPS device/IMEI ID.")

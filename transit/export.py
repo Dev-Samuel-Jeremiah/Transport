@@ -11,7 +11,7 @@ from waybills.import_export import rows_to_csv_response, rows_to_xlsx_response
 
 TRANSIT_COLUMNS = [
     'Reference', 'Origin', 'Destination', 'Truck', 'Driver', 'MT', 'Status',
-    'Truck Position', 'Scheduled Departure', 'Actual Departure',
+    'Country', 'Truck Position', 'Scheduled Departure', 'Actual Departure',
     'Expected Arrival', 'Actual Arrival', 'Created',
 ]
 
@@ -44,6 +44,7 @@ def _transit_row(t, include_company=False):
         t.driver.full_name if t.driver_id else '',
         _weight(t),
         t.get_status_display(),
+        t.truck.get_current_country_display() if t.truck_id else '',
         t.truck.last_known_location if t.truck_id else '',
         _dt(t.scheduled_departure),
         _dt(t.actual_departure),
