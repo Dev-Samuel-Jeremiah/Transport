@@ -410,20 +410,38 @@ def _safe_next(request, fallback):
     return reverse(fallback)
 
 
+def admin_register_queryset(params):
+    """The admin Transits page across all companies, delivered trips left
+    out: those are on the Delivered page, awaiting confirmation or already
+    in the audit log. The page and its download both use this."""
+    qs = (
+        Transit.objects.filter(is_archived=False)
+        .exclude(status=Transit.Status.DELIVERED)
+        .select_related('company', 'truck', 'driver')
+    )
+    return apply_transit_filters(qs, params)
+
+
 class AdminTransitListView(AdminRequiredMixin, ListView):
     model = Transit
     template_name = 'transit/admin_transit_list.html'
     context_object_name = 'transits'
     paginate_by = 25
 
+    def get(self, request, *args, **kwargs):
+        if request.GET.get('status') == Transit.Status.DELIVERED:
+            return redirect('transit:admin_audit_list')
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
         backfill_transit_weights(Transit.objects.all())
-        qs = Transit.objects.filter(is_archived=False).select_related('company', 'truck', 'driver')
-        return apply_transit_filters(qs, self.request.GET)
+        return admin_register_queryset(self.request.GET)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx['status_choices'] = Transit.Status.choices
+        ctx['status_choices'] = [
+            choice for choice in Transit.Status.choices if choice[0] != Transit.Status.DELIVERED
+        ]
         return ctx
 
     def paginate_queryset(self, queryset, page_size):
@@ -445,9 +463,7 @@ class AdminTransitExportView(AdminRequiredMixin, View):
 
     def get(self, request):
         backfill_transit_weights(Transit.objects.all())
-
-        qs = Transit.objects.filter(is_archived=False).select_related('company', 'truck', 'driver')
-        qs = apply_transit_filters(qs, request.GET)
+        qs = admin_register_queryset(request.GET)
 
         headers, rows = transit_export_rows(qs, include_company=True)
         return spreadsheet_response(request, 'transits-all', 'Transits', headers, rows)
@@ -510,8 +526,8 @@ class AdminTransitConfirmView(AdminRequiredMixin, View):
 
 
 class AdminTransitRestoreView(AdminRequiredMixin, View):
-    """Undo a confirmation: send a transit from the Audit log back to the
-    active register (safety net for a mis-clicked Confirm box)."""
+    """Undo a confirmation: send a transit from the Audit log back to
+    Awaiting confirmation (safety net for a mis-clicked Confirm box)."""
 
     def post(self, request, pk):
         transit = get_object_or_404(Transit, pk=pk, is_archived=True)
@@ -519,12 +535,13 @@ class AdminTransitRestoreView(AdminRequiredMixin, View):
         transit.archived_at = None
         transit.archived_by = None
         transit.save(update_fields=['is_archived', 'archived_at', 'archived_by', 'updated_at'])
-        messages.success(request, f"{transit.reference_code} restored to the active register.")
+        messages.success(request, f"{transit.reference_code} moved back to Awaiting confirmation.")
         return redirect(_safe_next(request, 'transit:admin_audit_list'))
 
 
 class AdminTransitAuditListView(AdminRequiredMixin, ListView):
-    """Read-only record of transits archived out of the active register."""
+    """The admin Delivered page: delivered trips awaiting confirmation, then
+    the audit log of those already confirmed."""
     model = Transit
     template_name = 'transit/admin_transit_audit_list.html'
     context_object_name = 'transits'
@@ -534,6 +551,15 @@ class AdminTransitAuditListView(AdminRequiredMixin, ListView):
         return Transit.objects.filter(is_archived=True).select_related(
             'company', 'truck', 'driver', 'archived_by'
         ).order_by('-archived_at')
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx['awaiting'] = (
+            Transit.objects.filter(status=Transit.Status.DELIVERED, is_archived=False)
+            .select_related('company', 'truck')
+            .order_by(F('actual_arrival').desc(nulls_last=True), '-updated_at')
+        )
+        return ctx
 
 
 class AdminTransitDetailView(AdminRequiredMixin, DetailView):

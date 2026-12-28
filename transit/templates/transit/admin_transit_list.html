@@ -5,7 +5,7 @@
   <div>
     <p class="page-eyebrow">Network</p>
     <h1 class="page-title">Transits</h1>
-    <p class="page-subtitle">Every trip across every company.</p>
+    <p class="page-subtitle">Every open trip across every company. Delivered trips move to <a href="{% url 'transit:admin_audit_list' %}">Delivered</a>.</p>
   </div>
   <div class="page-header-actions">
     <a href="{% url 'transit:admin_export' %}?format=xlsx&{{ request.GET.urlencode }}" class="btn btn-outline">
@@ -14,7 +14,7 @@
     <a href="{% url 'transit:admin_export' %}?format=csv&{{ request.GET.urlencode }}" class="btn btn-outline">
       Download CSV
     </a>
-    <a href="{% url 'transit:admin_audit_list' %}" class="btn btn-outline">View Audit Log</a>
+    <a href="{% url 'transit:admin_audit_list' %}" class="btn btn-outline">View Delivered</a>
   </div>
 </div>
 
@@ -46,10 +46,6 @@
   .btn-danger { border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; }
   .btn-danger:hover:not(:disabled) { background: #fee2e2; }
   .btn-danger:disabled { opacity: 0.5; cursor: not-allowed; }
-  .confirm-cell { text-align: left; }
-  .confirm-cell input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: #15803d; }
-  .confirm-cell input[type="checkbox"]:disabled { cursor: not-allowed; opacity: 0.35; }
-  .bulk-actions-hint { color: var(--slate-500); font-size: 0.78rem; width: 100%; margin: -4px 0 0; }
 </style>
 
 <form method="post" id="transit-bulk-form">
@@ -66,13 +62,12 @@
             onclick="return confirm('Delete the selected transit(s)? This cannot be undone.');">
       Delete Selected
     </button>
-    <p class="bulk-actions-hint">Tick <strong>Confirm</strong> on a Delivered transit to move it to the Audit log straight away.</p>
   </div>
   {% endif %}
 
   <div class="table-wrap">
     <table>
-      <thead><tr><th class="checkbox-cell"></th><th>Reference</th><th>Company</th><th>Route</th><th>Truck</th><th>Status</th><th class="confirm-cell">Confirm</th></tr></thead>
+      <thead><tr><th class="checkbox-cell"></th><th>Reference</th><th>Company</th><th>Route</th><th>Truck</th><th>Status</th></tr></thead>
       <tbody>
         {% for t in transits %}
         <tr>
@@ -84,24 +79,13 @@
           <td>{{ t.origin }} → {{ t.destination }}</td>
           <td class="mono">{{ t.truck.registration_number }}</td>
           <td><span class="badge {% if t.status == 'DELIVERED' %}badge-ok{% elif t.status == 'CANCELLED' %}badge-danger{% elif t.status == 'IN_TRANSIT' %}badge-info{% else %}badge-neutral{% endif %}">{{ t.get_status_display }}</span></td>
-          <td class="confirm-cell">
-            <input type="checkbox" class="confirm-checkbox" autocomplete="off"
-                   data-url="{% url 'transit:admin_confirm' t.pk %}"
-                   aria-label="Confirm {{ t.reference_code }}"
-                   {% if t.status == 'DELIVERED' %}title="Confirm and move to Audit"{% else %}disabled title="Only Delivered transits can be confirmed"{% endif %}>
-          </td>
         </tr>
         {% empty %}
-        <tr><td colspan="7"><div class="empty-state"><p>No transits recorded yet.</p></div></td></tr>
+        <tr><td colspan="6"><div class="empty-state"><p>No open transits. Delivered trips are on the Delivered page.</p></div></td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-</form>
-
-<form method="post" id="confirm-transit-form" hidden>
-  {% csrf_token %}
-  <input type="hidden" name="next" value="{{ request.get_full_path }}">
 </form>
 
 {% if is_paginated %}
@@ -134,19 +118,6 @@
     }
     rowCheckboxes.forEach(function (cb) { cb.addEventListener('change', updateState); });
     updateState();
-
-    // Confirm column: ticking a box posts that transit straight to Audit.
-    var confirmForm = document.getElementById('confirm-transit-form');
-    var confirmBoxes = document.querySelectorAll('.confirm-checkbox');
-    confirmBoxes.forEach(function (cb) {
-      cb.addEventListener('change', function () {
-        if (!cb.checked) return;
-        // Lock every box so a quick second click can't fire a second request.
-        confirmBoxes.forEach(function (other) { other.disabled = true; });
-        confirmForm.action = cb.dataset.url;
-        confirmForm.submit();
-      });
-    });
   })();
 </script>
 {% endblock %}

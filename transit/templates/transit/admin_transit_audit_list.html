@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Audit · Freightline{% endblock %}
+{% block title %}Delivered · Freightline{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
     <p class="page-eyebrow">Network</p>
-    <h1 class="page-title">Transit Audit Log</h1>
-    <p class="page-subtitle">Delivered transits confirmed out of the active register, kept here for record-keeping.</p>
+    <h1 class="page-title">Delivered</h1>
+    <p class="page-subtitle">Delivered trips leave the Transits page and land here. Confirm each one to file it in the audit log.</p>
   </div>
   <div class="page-header-actions">
     <a href="{% url 'transit:admin_delivered_export' %}?format=xlsx&{{ request.GET.urlencode }}" class="btn btn-outline">
@@ -28,6 +28,49 @@
   those already confirmed into this log and those still awaiting confirmation.
 </p>
 
+<style>
+  .delivered-section-title { display: flex; align-items: center; gap: 10px; margin: 26px 0 12px; font-size: 1.05rem; font-weight: 800; color: var(--slate-900, #0f172a); }
+  .delivered-section-title .count { padding: 2px 9px; border-radius: 999px; background: #f1f5f9; color: #475569; font-size: 0.78rem; font-weight: 700; }
+  .delivered-section-hint { margin: -6px 0 12px; color: var(--slate-500, #64748b); font-size: 0.82rem; }
+  .confirm-cell input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: #15803d; }
+</style>
+
+<h2 class="delivered-section-title">Awaiting confirmation <span class="count">{{ awaiting|length }}</span></h2>
+<p class="delivered-section-hint">Tick <strong>Confirm</strong> to move a delivered trip into the audit log below.</p>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Reference</th><th>Company</th><th>Route</th><th>Truck</th><th>Delivered</th><th class="confirm-cell">Confirm</th></tr>
+    </thead>
+    <tbody>
+      {% for t in awaiting %}
+      <tr>
+        <td><a class="mono" href="{% url 'transit:admin_detail' t.pk %}">{{ t.reference_code }}</a></td>
+        <td><a href="{% url 'companies:detail' t.company.pk %}">{{ t.company.name }}</a></td>
+        <td>{{ t.origin }} → {{ t.destination }}</td>
+        <td class="mono">{{ t.truck.registration_number }}</td>
+        <td class="mono text-muted">{{ t.actual_arrival|date:"d M Y, H:i"|default:"—" }}</td>
+        <td class="confirm-cell">
+          <input type="checkbox" class="confirm-checkbox" autocomplete="off"
+                 data-url="{% url 'transit:admin_confirm' t.pk %}"
+                 aria-label="Confirm {{ t.reference_code }}" title="Confirm and move to the audit log">
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6"><div class="empty-state"><p>Nothing awaiting confirmation.</p></div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<form method="post" id="confirm-transit-form" hidden>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+</form>
+
+<h2 class="delivered-section-title">Audit log <span class="count">{{ page_obj.paginator.count }}</span></h2>
+
 <div class="table-wrap">
   <table>
     <thead>
@@ -47,7 +90,7 @@
         <td class="text-muted">{{ t.archived_by.username|default:"—" }}</td>
         <td>
           <form method="post" action="{% url 'transit:admin_restore' t.pk %}"
-                onsubmit="return confirm('Send {{ t.reference_code }} back to the active Transits register?');">
+                onsubmit="return confirm('Move {{ t.reference_code }} back to Awaiting confirmation?');">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}">
             <button type="submit" class="btn btn-outline btn-sm">Restore</button>
@@ -68,4 +111,21 @@
   {% if page_obj.has_next %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.next_page_number }}">Next →</a>{% endif %}
 </div>
 {% endif %}
+
+<script>
+  (function () {
+    // Ticking Confirm posts that trip straight to the audit log.
+    var confirmForm = document.getElementById('confirm-transit-form');
+    var confirmBoxes = document.querySelectorAll('.confirm-checkbox');
+    confirmBoxes.forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        if (!cb.checked) return;
+        // Lock every box so a quick second click can't fire a second request.
+        confirmBoxes.forEach(function (other) { other.disabled = true; });
+        confirmForm.action = cb.dataset.url;
+        confirmForm.submit();
+      });
+    });
+  })();
+</script>
 {% endblock %}
