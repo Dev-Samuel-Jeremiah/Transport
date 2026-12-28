@@ -395,6 +395,7 @@
             <th>Driver</th>
             <th>MT</th>
             <th>Delivered On</th>
+            <th>Country</th>
             <th>Record</th>
           </tr>
         </thead>
@@ -432,6 +433,8 @@
                 </span>
               {% endif %}
             </td>
+
+            <td data-label="Country">{{ t.get_delivered_country_display|default:"—" }}</td>
 
             <td data-label="Record">
               {% if t.is_archived %}

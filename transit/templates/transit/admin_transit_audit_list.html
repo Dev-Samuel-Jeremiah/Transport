@@ -45,7 +45,7 @@
 <div class="table-wrap">
   <table>
     <thead>
-      <tr><th>Reference</th><th>Company</th><th>Route</th><th>Truck</th><th>Delivered</th><th class="confirm-cell">Confirm</th><th></th></tr>
+      <tr><th>Reference</th><th>Company</th><th>Route</th><th>Truck</th><th>Delivered</th><th>Country</th><th class="confirm-cell">Confirm</th><th></th></tr>
     </thead>
     <tbody>
       {% for t in awaiting %}
@@ -55,6 +55,7 @@
         <td>{{ t.origin }} → {{ t.destination }}</td>
         <td class="mono">{{ t.truck.registration_number }}</td>
         <td class="mono text-muted">{{ t.actual_arrival|date:"d M Y, H:i"|default:"—" }}</td>
+        <td>{{ t.get_delivered_country_display|default:"—" }}</td>
         <td class="confirm-cell">
           <input type="checkbox" class="confirm-checkbox" autocomplete="off"
                  data-url="{% url 'transit:admin_confirm' t.pk %}"
@@ -70,7 +71,7 @@
         </td>
       </tr>
       {% empty %}
-      <tr><td colspan="7"><div class="empty-state"><p>Nothing awaiting confirmation.</p></div></td></tr>
+      <tr><td colspan="8"><div class="empty-state"><p>Nothing awaiting confirmation.</p></div></td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -87,7 +88,7 @@
   <table>
     <thead>
       <tr>
-        <th>Reference</th><th>Company</th><th>Route</th><th>Truck</th><th>Status</th><th>Confirmed</th><th>Confirmed by</th><th></th>
+        <th>Reference</th><th>Company</th><th>Route</th><th>Truck</th><th>Status</th><th>Country</th><th>Confirmed</th><th>Confirmed by</th><th></th>
       </tr>
     </thead>
     <tbody>
@@ -98,6 +99,7 @@
         <td>{{ t.origin }} → {{ t.destination }}</td>
         <td class="mono">{{ t.truck.registration_number }}</td>
         <td><span class="badge badge-ok">{{ t.get_status_display }}</span></td>
+        <td>{{ t.get_delivered_country_display|default:"—" }}</td>
         <td class="mono text-muted">{{ t.archived_at|date:"d M Y, H:i" }}</td>
         <td class="text-muted">{{ t.archived_by.username|default:"—" }}</td>
         <td class="row-actions">
@@ -116,7 +118,7 @@
         </td>
       </tr>
       {% empty %}
-      <tr><td colspan="8"><div class="empty-state"><p>No transits have been moved to audit yet.</p></div></td></tr>
+      <tr><td colspan="9"><div class="empty-state"><p>No transits have been moved to audit yet.</p></div></td></tr>
       {% endfor %}
     </tbody>
   </table>

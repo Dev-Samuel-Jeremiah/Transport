@@ -17,7 +17,7 @@ TRANSIT_COLUMNS = [
 
 DELIVERED_COLUMNS = [
     'Reference', 'Origin', 'Destination', 'Truck', 'Driver', 'MT',
-    'Delivered On', 'Record', 'Created',
+    'Delivered On', 'Country', 'Record', 'Created',
 ]
 
 COMPANY_COLUMN = 'Company'
@@ -66,6 +66,7 @@ def _delivered_row(t, include_company=False):
         t.driver.full_name if t.driver_id else '',
         _weight(t),
         _dt(t.actual_arrival) or _dt(t.updated_at),
+        t.get_delivered_country_display(),
         'Confirmed' if t.is_archived else 'Awaiting confirmation',
         _dt(t.created_at),
     ]

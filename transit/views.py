@@ -366,6 +366,10 @@ class CompanyTransitStatusUpdateView(CompanyRequiredMixin, View):
                 transit.actual_departure = now
             if update.status in (Transit.Status.DELIVERED, Transit.Status.CANCELLED):
                 transit.actual_arrival = now
+            if update.status == Transit.Status.DELIVERED:
+                # Keep the country it was delivered in: the truck's own
+                # country moves on with its next trip.
+                transit.delivered_country = transit.truck.current_country
             transit.save()
 
             truck = transit.truck

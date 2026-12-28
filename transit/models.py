@@ -31,6 +31,10 @@ class Transit(models.Model):
     actual_departure = models.DateTimeField(null=True, blank=True)
     expected_arrival = models.DateTimeField(null=True, blank=True)
     actual_arrival = models.DateTimeField(null=True, blank=True)
+    delivered_country = models.CharField(
+        max_length=2, choices=Truck.Country.choices, blank=True,
+        help_text="The truck's country when this trip was marked Delivered."
+    )
 
     notes = models.TextField(blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
