@@ -24,6 +24,7 @@ urlpatterns = [
     path('bulk-delete/', views.AdminTransitBulkDeleteView.as_view(), name='admin_bulk_delete'),
     path('<int:pk>/confirm/', views.AdminTransitConfirmView.as_view(), name='admin_confirm'),
     path('<int:pk>/restore/', views.AdminTransitRestoreView.as_view(), name='admin_restore'),
+    path('<int:pk>/delete/', views.AdminTransitDeleteView.as_view(), name='admin_delete'),
     path('audit/', views.AdminTransitAuditListView.as_view(), name='admin_audit_list'),
     path('<int:pk>/', views.AdminTransitDetailView.as_view(), name='admin_detail'),
 ]

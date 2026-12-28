@@ -501,6 +501,20 @@ class AdminTransitBulkDeleteView(AdminRequiredMixin, View):
         return redirect('transit:admin_list')
 
 
+class AdminTransitDeleteView(AdminRequiredMixin, View):
+    """Delete one delivered trip from the admin Delivered page, confirmed or
+    not: used to clear duplicates. Its tracking updates go with it. Only
+    Delivered trips can be deleted here; open trips are handled on the
+    Transits page."""
+
+    def post(self, request, pk):
+        transit = get_object_or_404(Transit, pk=pk, status=Transit.Status.DELIVERED)
+        label = f"{transit.reference_code} ({transit.truck.registration_number})"
+        transit.delete()
+        messages.success(request, f"Deleted {label}.")
+        return redirect(_safe_next(request, 'transit:admin_audit_list'))
+
+
 class AdminTransitConfirmView(AdminRequiredMixin, View):
     """Confirm a single transit from the admin register. Confirming moves it
     straight into the Audit log. Only DELIVERED transits can be confirmed —
