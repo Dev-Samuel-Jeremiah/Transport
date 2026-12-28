@@ -177,9 +177,7 @@
                     </td>
                     <td class="num ad-hide-sm">{% if w.weight_mt is not None %}{{ w.weight_mt }}{% else %}<span class="ad-muted">—</span>{% endif %}</td>
                     <td>
-                      <span class="badge {% if w.status == 'OFFLOADED' %}badge-ok{% elif w.status == 'IN_TRANSIT' %}badge-info{% elif w.status == 'PENDING' %}badge-warn{% else %}badge-neutral{% endif %}">
-                        {{ w.get_status_display }}
-                      </span>
+                      {% include "waybills/_status_badge.html" %}
                     </td>
                   </tr>
                 {% endfor %}

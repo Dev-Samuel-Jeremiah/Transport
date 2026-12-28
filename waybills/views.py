@@ -8,6 +8,8 @@ from companies.models import Company
 from . import import_export as ie
 from .forms import LTIForm
 from .models import LTI, Waybill
+from .trip_status import attach_trip_status, filter_by_trip_status
+from transit.models import Transit
 
 
 # ---------- Company: manage own LTIs & waybills (isolated to their company) ----------
@@ -55,7 +57,7 @@ class CompanyLTIDetailView(CompanyRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx['waybills'] = self.object.waybills.all()
+        ctx['waybills'] = attach_trip_status(self.object.waybills.select_related('truck'))
         return ctx
 
 
@@ -75,6 +77,7 @@ class CompanyWaybillListView(CompanyRequiredMixin, ListView):
         ctx = super().get_context_data(**kwargs)
         base_qs = Waybill.objects.filter(lti__company=self.get_company())
         ctx.update(_waybill_filter_context(self.get_company().ltis.all(), base_qs))
+        ctx['waybills'] = ctx['object_list'] = attach_trip_status(ctx['waybills'])
         return ctx
 
 
@@ -187,7 +190,7 @@ class AdminLTIDetailView(AdminRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx['waybills'] = self.object.waybills.all()
+        ctx['waybills'] = attach_trip_status(self.object.waybills.select_related('truck'))
         return ctx
 
 
@@ -207,6 +210,7 @@ class AdminWaybillListView(AdminRequiredMixin, ListView):
         ctx = super().get_context_data(**kwargs)
         ctx.update(_waybill_filter_context(LTI.objects.all(), Waybill.objects.all()))
         ctx['companies'] = Company.objects.all()
+        ctx['waybills'] = ctx['object_list'] = attach_trip_status(ctx['waybills'])
         return ctx
 
 
@@ -342,14 +346,15 @@ def _apply_waybill_filters(qs, params, company_scoped):
         qs = qs.filter(destination__icontains=destination)
     status = params.get('status')
     if status:
-        qs = qs.filter(status=status)
+        # The shown status is the trip's on the Transits page.
+        qs = filter_by_trip_status(qs, status)
     return qs
 
 
 def _waybill_filter_context(lti_queryset, base_waybill_qs):
     return {
         'ltis': lti_queryset,
-        'status_choices': Waybill.TransitStatus.choices,
+        'status_choices': Transit.Status.choices,
         'origins': base_waybill_qs.order_by('origin').values_list('origin', flat=True).distinct(),
         'destinations': base_waybill_qs.order_by('destination').values_list('destination', flat=True).distinct(),
     }

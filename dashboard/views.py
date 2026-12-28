@@ -10,6 +10,7 @@ from trucks.models import Truck
 from transit.models import Transit, TrackingUpdate
 from transit.services import backfill_transit_weights
 from waybills.models import Waybill
+from waybills.trip_status import attach_trip_status
 
 from .analytics import PERIOD_CHOICES, build_analytics, dispatch_split, tonnage_by_transporter
 
@@ -62,7 +63,9 @@ class AdminHomeView(AdminRequiredMixin, TemplateView):
             'active_transit_count': active_transits.count(),
             'active_transits': active_transits.select_related('company', 'truck', 'driver')[:8],
             'recent_tracking': TrackingUpdate.objects.select_related('transit', 'transit__truck')[:8],
-            'recent_waybills': Waybill.objects.select_related('lti', 'lti__company', 'truck', 'driver')[:8],
+            'recent_waybills': attach_trip_status(
+                Waybill.objects.select_related('lti', 'lti__company', 'truck', 'driver')[:8]
+            ),
             'tonnage_rows': tonnage_rows,
             'tonnage_total': tonnage_total,
             'tonnage_waybills': tonnage_waybills,
@@ -102,7 +105,9 @@ class CompanyHomeView(CompanyRequiredMixin, TemplateView):
             ).count(),
             'recent_transits': company.transits.select_related('truck', 'driver')[:8],
             'trucks': company.trucks.select_related('assigned_driver')[:8],
-            'recent_waybills': Waybill.objects.filter(lti__company=company).select_related('lti', 'truck', 'driver')[:8],
+            'recent_waybills': attach_trip_status(
+                Waybill.objects.filter(lti__company=company).select_related('lti', 'truck', 'driver')[:8]
+            ),
         })
         return ctx
 

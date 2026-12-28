@@ -1,0 +1,2 @@
+{# A waybill's status: its trip's status on the Transits page, in the same words and colours. #}
+<span class="badge {% if w.trip_status == 'DELIVERED' %}badge-ok{% elif w.trip_status == 'CANCELLED' %}badge-danger{% elif w.trip_status == 'IN_TRANSIT' %}badge-info{% else %}badge-neutral{% endif %}">{{ w.trip_status_label }}</span>

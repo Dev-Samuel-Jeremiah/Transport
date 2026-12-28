@@ -771,15 +771,7 @@
               </td>
 
               <td>
-                {% if w.status == 'OFFLOADED' %}
-                  <span class="badge badge-ok">Offloaded</span>
-                {% elif w.status == 'IN_TRANSIT' %}
-                  <span class="badge badge-info">In Transit</span>
-                {% elif w.status == 'CANCELLED' %}
-                  <span class="badge badge-neutral">Cancelled</span>
-                {% else %}
-                  <span class="badge badge-warn">Pending</span>
-                {% endif %}
+                {% include "waybills/_status_badge.html" %}
               </td>
             </tr>
 

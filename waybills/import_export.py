@@ -59,6 +59,8 @@ WAYBILL_HEADER_ALIASES = {
 
 STATUS_ALIASES = {
     'offloaded': Waybill.TransitStatus.OFFLOADED,
+    # Downloads word it "Delivered", like the Transits page.
+    'delivered': Waybill.TransitStatus.OFFLOADED,
     'in transit': Waybill.TransitStatus.IN_TRANSIT,
     'in_transit': Waybill.TransitStatus.IN_TRANSIT,
     'pending': Waybill.TransitStatus.PENDING,
@@ -76,7 +78,7 @@ def _waybill_row(w, include_lti=False, include_company=False):
         w.driver.full_name if w.driver else w.driver_name,
         w.origin, w.destination, w.commodity,
         w.weight_mt if w.weight_mt is not None else '',
-        w.get_status_display(),
+        getattr(w, 'trip_status_label', None) or w.get_status_display(),
     ]
     if include_lti:
         row.append(w.lti.lti_number)
@@ -91,7 +93,8 @@ def waybill_export_rows(queryset, include_lti=False, include_company=False):
         headers.append(WAYBILL_LTI_COLUMN[0])
     if include_company:
         headers.append(WAYBILL_COMPANY_COLUMN[0])
-    rows = [_waybill_row(w, include_lti, include_company) for w in queryset]
+    from .trip_status import attach_trip_status
+    rows = [_waybill_row(w, include_lti, include_company) for w in attach_trip_status(queryset)]
     return headers, rows
 
 
