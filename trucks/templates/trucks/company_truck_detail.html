@@ -27,7 +27,8 @@
         {% endfor %}
         <button type="submit" class="btn btn-primary btn-sm">Update</button>
       </form>
-      <p class="helptext mt-24">Last updated: {{ truck.last_location_updated_at|date:"d M Y, H:i"|default:"never" }}</p>
+      <p class="helptext mt-24">Country: <strong>{{ truck.get_current_country_display|default:"not set" }}</strong> · set it on the <a href="{% url 'transit:company_list' %}">Transits</a> page</p>
+      <p class="helptext">Last updated: {{ truck.last_location_updated_at|date:"d M Y, H:i"|default:"never" }}</p>
       {% if truck.has_live_gps %}
         <p class="helptext">GPS device <span class="mono">{{ truck.gps_device_id }}</span> is linked — once live, location will update automatically here.</p>
       {% endif %}

@@ -20,6 +20,7 @@
         <tbody>
           <tr><td class="text-muted">Status</td><td><span class="badge {% if truck.status == 'AVAILABLE' %}badge-ok{% elif truck.status == 'ON_TRIP' %}badge-info{% else %}badge-neutral{% endif %}">{{ truck.get_status_display }}</span></td></tr>
           <tr><td class="text-muted">Last known location</td><td>{{ truck.last_known_location|default:"—" }}</td></tr>
+          <tr><td class="text-muted">Country</td><td>{{ truck.get_current_country_display|default:"—" }}</td></tr>
           <tr><td class="text-muted">Last updated</td><td class="mono">{{ truck.last_location_updated_at|date:"d M Y, H:i"|default:"—" }}</td></tr>
           <tr><td class="text-muted">Assigned driver</td><td>{{ truck.assigned_driver.full_name|default:"—" }}</td></tr>
           <tr><td class="text-muted">GPS device</td><td>
