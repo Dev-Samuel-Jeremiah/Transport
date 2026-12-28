@@ -447,7 +447,6 @@ class AdminTransitListView(AdminRequiredMixin, ListView):
         ctx['status_choices'] = [
             choice for choice in Transit.Status.choices if choice[0] != Transit.Status.DELIVERED
         ]
-        ctx['country_choices'] = Truck.Country.choices
         return ctx
 
     def paginate_queryset(self, queryset, page_size):

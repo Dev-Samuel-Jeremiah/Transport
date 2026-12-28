@@ -1,19 +1,14 @@
-{# Country dropdown for a truck on the Transits pages. Saves as soon as a country is picked. #}
-{# Needs: truck, country_choices, and either action (POST URL: the form is built here) #}
-{# or form_pk (uses the form id "country-form-<form_pk>" placed elsewhere, for tables already inside a form). #}
-{% if not form_pk %}
+{# Country dropdown for a truck on the company Transits page. Saves as soon as a country is picked. #}
+{# Needs: truck, action (POST URL), country_choices. #}
 <form method="post" action="{{ action }}" class="country-form">
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ request.get_full_path }}">
-{% endif %}
   <select name="current_country" class="country-select" aria-label="Country for {{ truck.registration_number }}"
-          {% if form_pk %}form="country-form-{{ form_pk }}"{% endif %} onchange="this.form.submit()">
+          onchange="this.form.submit()">
     <option value="" {% if not truck.current_country %}selected{% endif %}>Select country</option>
     {% for value, label in country_choices %}
       <option value="{{ value }}" {% if truck.current_country == value %}selected{% endif %}>{{ label }}</option>
     {% endfor %}
   </select>
-  <noscript><button type="submit" class="btn btn-outline btn-sm" {% if form_pk %}form="country-form-{{ form_pk }}"{% endif %}>Save</button></noscript>
-{% if not form_pk %}
+  <noscript><button type="submit" class="btn btn-outline btn-sm">Save</button></noscript>
 </form>
-{% endif %}

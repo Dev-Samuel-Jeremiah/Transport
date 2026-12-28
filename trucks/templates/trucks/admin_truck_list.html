@@ -71,7 +71,7 @@
         <tr>
           <th class="checkbox-cell"></th>
           <th>Plate No.</th><th>Company</th><th>Driver</th><th>Status</th>
-          <th>Truck Position</th><th>Updated</th>
+          <th>Country</th><th>Truck Position</th><th>Updated</th>
           <th>Waybill No.</th><th>LTI No.</th><th>Origin</th><th>Destination</th><th>Commodities</th>
         </tr>
       </thead>
@@ -96,6 +96,7 @@
             {% else %}<span class="badge badge-neutral">Inactive</span>{% endif %}
             {% if t.has_live_gps %}<span class="badge badge-neutral">GPS</span>{% endif %}
           </td>
+          <td>{{ t.get_current_country_display|default:"—" }}</td>
           <td class="text-muted cell-wrap">{{ t.last_known_location|default:"—" }}</td>
           <td class="text-muted mono">{{ t.last_location_updated_at|date:"d M, H:i"|default:"—" }}</td>
           <td class="mono text-muted">{{ t.waybill_number|default:"—" }}</td>
@@ -105,7 +106,7 @@
           <td class="text-muted">{{ t.commodities|default:"—" }}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="12"><div class="empty-state"><p>No trucks registered on the platform yet.</p></div></td></tr>
+        <tr><td colspan="13"><div class="empty-state"><p>No trucks registered on the platform yet.</p></div></td></tr>
         {% endfor %}
       </tbody>
     </table>

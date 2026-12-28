@@ -79,9 +79,7 @@
           <td>{{ t.origin }} → {{ t.destination }}</td>
           <td class="mono">{{ t.truck.registration_number }}</td>
           <td><span class="badge {% if t.status == 'DELIVERED' %}badge-ok{% elif t.status == 'CANCELLED' %}badge-danger{% elif t.status == 'IN_TRANSIT' %}badge-info{% else %}badge-neutral{% endif %}">{{ t.get_status_display }}</span></td>
-          <td>
-            {% include "includes/country_select.html" with truck=t.truck form_pk=t.pk %}
-          </td>
+          <td>{{ t.truck.get_current_country_display|default:"—" }}</td>
         </tr>
         {% empty %}
         <tr><td colspan="7"><div class="empty-state"><p>No open transits. Delivered trips are on the Delivered page.</p></div></td></tr>
@@ -90,14 +88,6 @@
     </table>
   </div>
 </form>
-
-{# Country dropdown forms live outside the bulk-delete form: forms cannot nest. #}
-{% for t in transits %}
-<form method="post" action="{% url 'trucks:admin_country' t.truck.pk %}" id="country-form-{{ t.pk }}" hidden>
-  {% csrf_token %}
-  <input type="hidden" name="next" value="{{ request.get_full_path }}">
-</form>
-{% endfor %}
 
 {% if is_paginated %}
 <div class="mt-24">

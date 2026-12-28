@@ -45,7 +45,7 @@ def _update_truck_photo(request, truck):
 # ---------- Admin: track all trucks, view documents (read-only oversight) ----------
 
 def _update_truck_country(request, truck, fallback):
-    """Save the Country dropdown from a Transits page, then go back there."""
+    """Save the Country dropdown from the company Transits page, then go back there."""
     country = request.POST.get('current_country', '')
     if country in Truck.Country.values or country == '':
         truck.current_country = country
@@ -65,12 +65,6 @@ def _update_truck_country(request, truck, fallback):
     ):
         return redirect(next_url)
     return redirect(fallback)
-
-
-class AdminTruckCountryView(AdminRequiredMixin, View):
-    def post(self, request, pk):
-        truck = get_object_or_404(Truck, pk=pk)
-        return _update_truck_country(request, truck, 'transit:admin_list')
 
 
 class CompanyTruckCountryView(CompanyRequiredMixin, View):
