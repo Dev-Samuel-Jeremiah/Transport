@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.db.models import F, Q, Sum
+from django.db.models import F, Max, OuterRef, Q, Subquery, Sum
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -9,12 +9,46 @@ from django.views.generic import DetailView, ListView, View
 from accounts.permissions import AdminRequiredMixin, CompanyRequiredMixin
 from trucks.forms import TruckLocationUpdateForm
 from trucks.models import Truck
+from waybills.models import Waybill
 
 from .export import delivered_export_rows, spreadsheet_response, transit_export_rows
 from .filters import apply_delivered_filters, apply_transit_filters
 from .forms import TransitInlineStatusForm, TransitStatusUpdateForm, generate_reference_code
-from .models import Transit
+from .models import TrackingUpdate, Transit
 from .services import backfill_transit_weights, build_truck_weight_map
+
+
+AUTO_CREATED_REMARK = "Auto-created from the truck's saved record."
+FINISHED_STATUSES = (Transit.Status.DELIVERED, Transit.Status.CANCELLED)
+
+
+def _norm(text):
+    return ' '.join((text or '').split()).casefold()
+
+
+def _same_route(transit, truck):
+    return (_norm(transit.origin) == _norm(truck.origin)
+            and _norm(transit.destination) == _norm(truck.destination))
+
+
+def company_register_queryset(company, params):
+    """The company's Transit page: one row per truck, delivered trips left out.
+
+    Each truck shows only its most recent trip. When that trip is Delivered
+    it lives on the Delivered page instead, so the truck drops off this list
+    until it is loaded again. The page and its download both use this.
+    """
+    latest_for_truck = (
+        Transit.objects.filter(company=company, truck=OuterRef('truck'))
+        .order_by('-created_at', '-pk')
+        .values('pk')[:1]
+    )
+    qs = (
+        Transit.objects.filter(company=company, is_archived=False, pk=Subquery(latest_for_truck))
+        .exclude(status=Transit.Status.DELIVERED)
+        .select_related('truck', 'driver')
+    )
+    return apply_transit_filters(qs, params)
 
 
 # ---------- Company: full trip lifecycle management ----------
@@ -33,10 +67,11 @@ class CompanyTransitListView(CompanyRequiredMixin, ListView):
         truck's current load once (on the Trucks page) and the trip shows
         up here on its own, no separate "New Transit" step required.
 
-        A truck only gets skipped once it already has a PENDING or
-        IN_TRANSIT transit open — so finishing (Delivered/Cancelled) a
-        trip and loading the truck again on a new route will pick up and
-        create the next one automatically too.
+        A truck is skipped when it already has a PENDING or IN_TRANSIT
+        transit open, or when its last trip already ran the load it is
+        carrying now (see `_already_ran_current_load`). Delivering a trip
+        therefore does not spawn a copy of it; loading the truck again (a
+        new waybill, or a different route) does start the next trip.
         """
         trucks_with_open_transit = Transit.objects.filter(
             company=company,
@@ -50,6 +85,11 @@ class CompanyTransitListView(CompanyRequiredMixin, ListView):
             .exclude(destination='')
             .select_related('assigned_driver')
         )
+        finished, waybill_at = self._last_finished_and_waybill(candidate_trucks)
+        candidate_trucks = [
+            truck for truck in candidate_trucks
+            if not self._already_ran_current_load(truck, finished.get(truck.pk), waybill_at.get(truck.pk))
+        ]
 
         # MT comes off the waybill covering each truck's load — capacity_tons
         # is a vehicle spec and is blank on most fleets.
@@ -71,23 +111,121 @@ class CompanyTransitListView(CompanyRequiredMixin, ListView):
                 status=transit.status,
                 location_text=truck.last_known_location or transit.origin,
                 source='MANUAL',
-                remarks='Auto-created from the truck\'s saved record.',
+                remarks=AUTO_CREATED_REMARK,
                 recorded_by=self.request.user,
             )
 
+    @staticmethod
+    def _last_finished_and_waybill(trucks):
+        """For each truck: its latest Delivered/Cancelled transit, and when
+        its latest waybill was recorded."""
+        ids = [t.pk for t in trucks]
+        if not ids:
+            return {}, {}
+        finished = {}
+        for transit in (
+            Transit.objects.filter(truck_id__in=ids, status__in=FINISHED_STATUSES)
+            .order_by('-created_at', '-pk')
+            .only('truck_id', 'origin', 'destination', 'created_at')
+        ):
+            finished.setdefault(transit.truck_id, transit)
+        waybill_at = dict(
+            Waybill.objects.filter(truck_id__in=ids)
+            .order_by()
+            .values('truck_id')
+            .annotate(at=Max('created_at'))
+            .values_list('truck_id', 'at')
+        )
+        return finished, waybill_at
+
+    @staticmethod
+    def _already_ran_current_load(truck, last_finished, last_waybill_at):
+        """True when the truck's last finished trip was this same load: same
+        route, and no waybill recorded for the truck since that trip began.
+        A newer waybill means the truck was loaded again."""
+        if last_finished is None or not _same_route(last_finished, truck):
+            return False
+        return last_waybill_at is None or last_waybill_at <= last_finished.created_at
+
+    def _remove_copies_of_finished_trips(self, company):
+        """Delete Pending trips the old sync created as copies of a trip that
+        had just been delivered or cancelled.
+
+        Only an untouched auto-created trip goes: still Pending, never
+        departed, with no tracking update but the automatic first one, on
+        the same route as the truck's previous finished trip, and with no
+        waybill recorded for the truck since that trip began.
+        """
+        pending = list(
+            Transit.objects.filter(
+                company=company,
+                status=Transit.Status.PENDING,
+                is_archived=False,
+                actual_departure__isnull=True,
+            ).select_related('truck')
+        )
+        if not pending:
+            return
+
+        truck_ids = {t.truck_id for t in pending}
+        updates = {}
+        for transit_id, remarks in (
+            TrackingUpdate.objects
+            .filter(transit__in=pending)
+            .values_list('transit_id', 'remarks')
+        ):
+            updates.setdefault(transit_id, []).append(remarks)
+
+        finished = {}
+        for transit in (
+            Transit.objects.filter(truck_id__in=truck_ids, status__in=FINISHED_STATUSES)
+            .order_by('-created_at', '-pk')
+            .only('truck_id', 'origin', 'destination', 'created_at')
+        ):
+            finished.setdefault(transit.truck_id, []).append(transit)
+
+        waybill_times = {}
+        for truck_id, created_at in (
+            Waybill.objects.filter(truck_id__in=truck_ids).values_list('truck_id', 'created_at')
+        ):
+            waybill_times.setdefault(truck_id, []).append(created_at)
+
+        copies = []
+        for transit in pending:
+            if updates.get(transit.pk) != [AUTO_CREATED_REMARK]:
+                continue
+            earlier = next(
+                (f for f in finished.get(transit.truck_id, []) if f.created_at < transit.created_at),
+                None,
+            )
+            if earlier is None or not _same_route(earlier, transit):
+                continue
+            if any(at > earlier.created_at for at in waybill_times.get(transit.truck_id, [])):
+                continue
+            copies.append(transit.pk)
+
+        if copies:
+            Transit.objects.filter(pk__in=copies).delete()
+
+    def get(self, request, *args, **kwargs):
+        # Delivered trips live on their own page now.
+        if request.GET.get('status') == Transit.Status.DELIVERED:
+            return redirect('transit:company_delivered')
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
         company = self.get_company()
+        self._remove_copies_of_finished_trips(company)
         self._sync_transits_from_truck_records(company)
         backfill_transit_weights(Transit.objects.filter(company=company))
-
-        qs = Transit.objects.filter(
-            company=company, is_archived=False
-        ).select_related('truck', 'driver')
-        return apply_transit_filters(qs, self.request.GET)
+        return company_register_queryset(company, self.request.GET)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx['status_choices'] = Transit.Status.choices
+        ctx['filter_status_choices'] = [
+            choice for choice in Transit.Status.choices if choice[0] != Transit.Status.DELIVERED
+        ]
         ctx['inline_status_form'] = TransitInlineStatusForm()
         # Powers the "Edit" button on the Truck Position column — the same
         # quick position update used on the trucks page, without leaving
@@ -186,11 +324,7 @@ class CompanyTransitExportView(CompanyRequiredMixin, View):
     def get(self, request):
         company = self.get_company()
         backfill_transit_weights(Transit.objects.filter(company=company))
-
-        qs = Transit.objects.filter(
-            company=company, is_archived=False
-        ).select_related('truck', 'driver')
-        qs = apply_transit_filters(qs, request.GET)
+        qs = company_register_queryset(company, request.GET)
 
         headers, rows = transit_export_rows(qs, include_company=False)
         return spreadsheet_response(request, 'transits', 'Transits', headers, rows)
@@ -243,13 +377,24 @@ class CompanyTransitStatusUpdateView(CompanyRequiredMixin, View):
                 truck.last_location_updated_at = now
             truck.save()
 
-            messages.success(request, f"Status updated to {transit.get_status_display()}.")
+            if transit.status == Transit.Status.DELIVERED:
+                messages.success(
+                    request,
+                    f"{transit.reference_code} delivered. It has moved from Transits to Delivered.",
+                )
+            else:
+                messages.success(request, f"Status updated to {transit.get_status_display()}.")
         else:
             messages.error(request, "Could not record update. Please check the form.")
 
         next_url = request.POST.get('next')
-        if next_url:
+        if next_url and url_has_allowed_host_and_scheme(
+            next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+        ):
             return redirect(next_url)
+        if transit.status == Transit.Status.DELIVERED:
+            # Updated from the trip's own page: follow it to Delivered.
+            return redirect('transit:company_delivered')
         return redirect('transit:company_detail', pk=transit.pk)
 
 

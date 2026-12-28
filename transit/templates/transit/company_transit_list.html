@@ -593,7 +593,7 @@
     <form method="get" class="company-transit-filter-form">
       <select name="status" onchange="this.form.submit()" aria-label="Filter by status">
         <option value="">All statuses</option>
-        {% for value, label in status_choices %}
+        {% for value, label in filter_status_choices %}
           <option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>
             {{ label }}
           </option>
@@ -615,7 +615,7 @@
     <div class="company-transit-table-header">
       <div>
         <h2>Transit Register</h2>
-        <p>Every trip run by your fleet, most recent first.</p>
+        <p>One row per truck, latest trip first. Delivered trips move to <a href="{% url 'transit:company_delivered' %}">Delivered</a>.</p>
       </div>
 
       <span class="transit-record-count">
