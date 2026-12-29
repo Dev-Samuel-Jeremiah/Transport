@@ -100,100 +100,7 @@
 
   </section>
 
-  {# ── Charts: trucks by country, with each country's share beside it ── #}
-  <div class="ad-grid ad-grid-charts">
-
-    {# Trucks in each country, as set on the company Transits page. #}
-    <section class="ad-panel" id="country-chart" aria-labelledby="country-title">
-      <div class="ad-panel-head">
-        <h2 class="ad-panel-title" id="country-title">
-          <span class="ad-icon green">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-          </span>
-          <span class="ad-title-stack">
-            Trucks by Country
-            <span class="ad-panel-sub">
-              {{ country_total }} truck{{ country_total|pluralize }} with a country set{% if country_unset %} · {{ country_unset }} not set{% endif %}
-            </span>
-          </span>
-        </h2>
-      </div>
-
-      {% if country_rows %}
-        <div class="ad-bars ad-bars-country">
-          {% for r in country_rows %}
-            <div class="ad-bar-row" tabindex="0"
-                 data-name="{{ r.label }}" data-count="{{ r.count }}" data-pct="{{ r.pct }}"
-                 aria-label="{{ r.label }}: {{ r.count }} truck{{ r.count|pluralize }}, {{ r.pct }}% of trucks with a country set">
-              <span class="ad-bar-name"><span class="ad-swatch" style="background: {{ r.color }}"></span>{{ r.label }}</span>
-              <span class="ad-bar-track" aria-hidden="true">
-                <span class="ad-bar-fill{% if not r.count %} zero{% endif %}" style="--ad-bar: {{ r.color }}; width: {{ r.bar_pct|stringformat:'s' }}%"></span>
-              </span>
-              <span class="ad-bar-value" aria-hidden="true">{{ r.count }} <small>truck{{ r.count|pluralize }}</small></span>
-            </div>
-          {% endfor %}
-          <div class="ad-tip" role="tooltip" hidden></div>
-        </div>
-      {% else %}
-        <div class="ad-empty">No truck has a country yet. Companies set it on their Transits page.</div>
-      {% endif %}
-    </section>
-
-    {# Share of the trucks in Nigeria, Cameroon and Chad. #}
-    <section class="ad-panel ad-pie-panel" id="country-pie" aria-labelledby="country-pie-title">
-      <div class="ad-panel-head">
-        <h2 class="ad-panel-title" id="country-pie-title">
-          <span class="ad-icon green">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>
-          </span>
-          <span class="ad-title-stack">
-            Country Share
-            {% if country_rows %}
-              <span class="ad-panel-sub">Share of {{ country_total }} truck{{ country_total|pluralize }} with a country set</span>
-            {% endif %}
-          </span>
-        </h2>
-      </div>
-
-      {% if country_rows %}
-        <div class="ad-pie">
-          <div class="ad-pie-figure">
-            <svg class="ad-pie-svg" viewBox="0 0 42 42" role="img"
-                 aria-label="{% for s in country_rows %}{{ s.label }} {{ s.pct }}% ({{ s.count }} truck{{ s.count|pluralize }}){% if not forloop.last %}, {% endif %}{% endfor %}">
-              {% for s in country_rows %}
-                {% if s.count %}
-                  <circle class="ad-pie-slice" data-key="{{ s.key }}" data-name="{{ s.label }}"
-                          data-count="{{ s.count }}" data-pct="{{ s.pct }}"
-                          cx="21" cy="21" r="15.9155" stroke="{{ s.color }}"
-                          stroke-dasharray="{{ s.dash }} {{ s.rest }}" stroke-dashoffset="{{ s.offset }}"/>
-                {% endif %}
-              {% endfor %}
-            </svg>
-            <div class="ad-pie-center" aria-hidden="true">
-              <strong>{{ country_total }}</strong>
-              <span>truck{{ country_total|pluralize }}</span>
-            </div>
-            <div class="ad-tip" role="tooltip" hidden></div>
-          </div>
-
-          <ul class="ad-pie-legend">
-            {% for s in country_rows %}
-              <li data-key="{{ s.key }}" tabindex="0">
-                <span class="ad-swatch" style="background: {{ s.color }}"></span>
-                <span class="ad-legend-name">
-                  {{ s.label }}
-                  <small>{{ s.count }} truck{{ s.count|pluralize }}</small>
-                </span>
-                <strong class="ad-legend-pct">{{ s.pct }}%</strong>
-              </li>
-            {% endfor %}
-          </ul>
-        </div>
-      {% else %}
-        <div class="ad-empty">The share appears once trucks have a country.</div>
-      {% endif %}
-    </section>
-  </div>
+  {% include "dashboard/_country_charts.html" %}
 
   {# ── Charts: tonnage by transporter, with the trip split beside it ── #}
   <div class="ad-grid ad-grid-charts">
@@ -484,96 +391,6 @@
     });
   })();
 
-  // Pies (on trip vs delivered, country share): slice tooltip, and legend rows light their slice.
-  document.querySelectorAll('.ad-pie-panel').forEach(function (panel) {
-    var figure = panel.querySelector('.ad-pie-figure');
-    var tip = panel.querySelector('.ad-tip');
-    var slices = panel.querySelectorAll('.ad-pie-slice');
-
-    function focusKey(key) {
-      panel.classList.toggle('has-focus', !!key);
-      slices.forEach(function (s) { s.classList.toggle('is-on', s.dataset.key === key); });
-      panel.querySelectorAll('.ad-pie-legend li').forEach(function (li) {
-        li.classList.toggle('is-on', li.dataset.key === key);
-      });
-    }
-
-    function text(cls, value) {
-      var el = document.createElement('span');
-      el.className = cls;
-      el.textContent = value;
-      return el;
-    }
-
-    slices.forEach(function (slice) {
-      slice.addEventListener('pointermove', function (event) {
-        var d = slice.dataset;
-        var n = Number(d.count);
-        tip.replaceChildren(
-          text('ad-tip-value', d.pct + '%'),
-          text('ad-tip-name', d.name),
-          text('ad-tip-meta', n + ' truck' + (n === 1 ? '' : 's'))
-        );
-        tip.hidden = false;
-        var box = figure.getBoundingClientRect();
-        var x = event.clientX - box.left + 12;
-        var y = event.clientY - box.top - tip.offsetHeight - 8;
-        tip.style.left = Math.min(x, box.width - tip.offsetWidth) + 'px';
-        tip.style.top = Math.max(y, -tip.offsetHeight) + 'px';
-        focusKey(d.key);
-      });
-      slice.addEventListener('pointerleave', function () { tip.hidden = true; focusKey(null); });
-    });
-
-    panel.querySelectorAll('.ad-pie-legend li').forEach(function (li) {
-      ['pointerenter', 'focus'].forEach(function (type) {
-        li.addEventListener(type, function () { focusKey(li.dataset.key); });
-      });
-      ['pointerleave', 'blur'].forEach(function (type) {
-        li.addEventListener(type, function () { focusKey(null); });
-      });
-    });
-  });
-
-  // Trucks by country: hover/focus tooltip on each bar.
-  (function () {
-    var bars = document.querySelector('#country-chart .ad-bars');
-    if (!bars) return;
-    var tip = bars.querySelector('.ad-tip');
-
-    function line(cls, value) {
-      var el = document.createElement('span');
-      el.className = cls;
-      el.textContent = value;
-      return el;
-    }
-
-    function show(row) {
-      var d = row.dataset;
-      var n = Number(d.count);
-      tip.replaceChildren(
-        line('ad-tip-value', n + ' truck' + (n === 1 ? '' : 's')),
-        line('ad-tip-name', d.name),
-        line('ad-tip-meta', d.pct + '% of trucks with a country set')
-      );
-      tip.hidden = false;
-      var fill = row.querySelector('.ad-bar-fill').getBoundingClientRect();
-      var box = bars.getBoundingClientRect();
-      var x = fill.right - box.left;
-      tip.style.left = Math.max(8, Math.min(x - tip.offsetWidth / 2, box.width - tip.offsetWidth - 8)) + 'px';
-      tip.style.top = (row.offsetTop - tip.offsetHeight - 4) + 'px';
-    }
-
-    function hide() { tip.hidden = true; }
-
-    bars.querySelectorAll('.ad-bar-row').forEach(function (row) {
-      row.addEventListener('pointerenter', function () { show(row); });
-      row.addEventListener('focus', function () { show(row); });
-      row.addEventListener('pointerleave', hide);
-      row.addEventListener('blur', hide);
-    });
-  })();
-
   // Whole transit rows open the transit; the reference link stays the accessible target.
   document.querySelectorAll('.ad-table tr[data-href]').forEach(function (row) {
     row.addEventListener('click', function (event) {
@@ -582,4 +399,5 @@
     });
   });
 </script>
+{% include "dashboard/_pie_script.html" %}
 {% endblock %}

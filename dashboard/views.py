@@ -1,5 +1,4 @@
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.views.generic import TemplateView
@@ -13,7 +12,7 @@ from transit.services import backfill_transit_weights
 from waybills.models import Waybill
 from waybills.trip_status import attach_trip_status
 
-from .analytics import PERIOD_CHOICES, build_analytics, country_split, dispatch_split, tonnage_by_transporter
+from .analytics import PERIOD_CHOICES, build_analytics, dispatch_split, tonnage_by_transporter, trucks_by_country
 
 
 def _percent(part, whole):
@@ -53,18 +52,9 @@ class AdminHomeView(AdminRequiredMixin, TemplateView):
         delivered_count = Transit.objects.filter(status=Transit.Status.DELIVERED).count()
 
         # Trucks by the country set on the company Transits page.
-        country_counts = dict(
-            Truck.objects.exclude(current_country='')
-            .values_list('current_country')
-            .annotate(n=Count('id'))
-            .order_by()
-        )
-        country_rows, country_total = country_split(country_counts)
+        ctx.update(trucks_by_country(Truck.objects.all()))
 
         ctx.update({
-            'country_rows': country_rows,
-            'country_total': country_total,
-            'country_unset': truck_count - country_total,
             'company_count': Company.objects.count(),
             'driver_count': Driver.objects.count(),
             'truck_count': truck_count,
@@ -94,6 +84,9 @@ class CompanyHomeView(CompanyRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         company = self.get_company()
+
+        # This company's trucks by the country set on its Transits page.
+        ctx.update(trucks_by_country(company.trucks.all()))
 
         ctx.update({
             'company': company,

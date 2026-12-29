@@ -237,6 +237,23 @@ def country_split(counts):
     return rows, total
 
 
+def trucks_by_country(trucks):
+    """Context for dashboard/_country_charts.html from a Truck queryset:
+    the country rows, how many trucks have a country, and how many don't."""
+    counts = dict(
+        trucks.exclude(current_country='')
+        .values_list('current_country')
+        .annotate(n=Count('id'))
+        .order_by()
+    )
+    rows, total = country_split(counts)
+    return {
+        'country_rows': rows,
+        'country_total': total,
+        'country_unset': trucks.count() - total,
+    }
+
+
 # ---------- the report ----------
 
 def build_analytics(company=None, period='all'):

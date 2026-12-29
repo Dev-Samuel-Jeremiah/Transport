@@ -1,0 +1,53 @@
+{# Wires every .ad-pie-panel on the page: slice tooltip, and legend rows light their slice. #}
+<script>
+  // Pies (on trip vs delivered, country share): slice tooltip, and legend rows light their slice.
+  document.querySelectorAll('.ad-pie-panel').forEach(function (panel) {
+    var figure = panel.querySelector('.ad-pie-figure');
+    var tip = panel.querySelector('.ad-tip');
+    var slices = panel.querySelectorAll('.ad-pie-slice');
+
+    function focusKey(key) {
+      panel.classList.toggle('has-focus', !!key);
+      slices.forEach(function (s) { s.classList.toggle('is-on', s.dataset.key === key); });
+      panel.querySelectorAll('.ad-pie-legend li').forEach(function (li) {
+        li.classList.toggle('is-on', li.dataset.key === key);
+      });
+    }
+
+    function text(cls, value) {
+      var el = document.createElement('span');
+      el.className = cls;
+      el.textContent = value;
+      return el;
+    }
+
+    slices.forEach(function (slice) {
+      slice.addEventListener('pointermove', function (event) {
+        var d = slice.dataset;
+        var n = Number(d.count);
+        tip.replaceChildren(
+          text('ad-tip-value', d.pct + '%'),
+          text('ad-tip-name', d.name),
+          text('ad-tip-meta', n + ' truck' + (n === 1 ? '' : 's'))
+        );
+        tip.hidden = false;
+        var box = figure.getBoundingClientRect();
+        var x = event.clientX - box.left + 12;
+        var y = event.clientY - box.top - tip.offsetHeight - 8;
+        tip.style.left = Math.min(x, box.width - tip.offsetWidth) + 'px';
+        tip.style.top = Math.max(y, -tip.offsetHeight) + 'px';
+        focusKey(d.key);
+      });
+      slice.addEventListener('pointerleave', function () { tip.hidden = true; focusKey(null); });
+    });
+
+    panel.querySelectorAll('.ad-pie-legend li').forEach(function (li) {
+      ['pointerenter', 'focus'].forEach(function (type) {
+        li.addEventListener(type, function () { focusKey(li.dataset.key); });
+      });
+      ['pointerleave', 'blur'].forEach(function (type) {
+        li.addEventListener(type, function () { focusKey(null); });
+      });
+    });
+  });
+</script>

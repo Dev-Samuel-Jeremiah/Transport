@@ -85,6 +85,8 @@
 
   </section>
 
+  {% include "dashboard/_country_charts.html" with for_company=True %}
+
   <div class="ad-grid">
 
     {# ── Main column ──────────────────────────────────────── #}
@@ -242,4 +244,5 @@
     });
   });
 </script>
+{% include "dashboard/_pie_script.html" %}
 {% endblock %}
