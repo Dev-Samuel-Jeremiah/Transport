@@ -305,7 +305,7 @@ def _create_waybill_from_record(rec, lti, user):
     vehicle_id = _clean_text(rec.get('vehicle_id'))
     driver_name = _clean_text(rec.get('driver_name'))
     commodity = _clean_text(rec.get('commodity'))
-    status = parse_status(rec.get('status'), Waybill.TransitStatus.PENDING)
+    status = parse_status(rec.get('status'), Waybill.TransitStatus.IN_TRANSIT)
 
     truck = _get_or_create_truck(lti.company, vehicle_id)
     driver = _get_or_create_driver(lti.company, driver_name, user)

@@ -104,9 +104,13 @@ class CompanyTransitListView(CompanyRequiredMixin, ListView):
                 origin=truck.origin,
                 destination=truck.destination,
                 cargo_weight_tons=weight_map.get(truck.pk) or truck.capacity_tons,
-                status=Transit.Status.IN_TRANSIT if truck.status == Truck.Status.ON_TRIP else Transit.Status.PENDING,
+                status=Transit.Status.IN_TRANSIT,
                 created_by=self.request.user,
             )
+            # A trip starts In Transit, so its truck is on the road.
+            if truck.status != Truck.Status.ON_TRIP:
+                truck.status = Truck.Status.ON_TRIP
+                truck.save(update_fields=['status'])
             transit.tracking_updates.create(
                 status=transit.status,
                 location_text=truck.last_known_location or transit.origin,

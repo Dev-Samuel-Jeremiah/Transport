@@ -53,7 +53,7 @@ class Truck(models.Model):
     )
     last_location_updated_at = models.DateTimeField(null=True, blank=True)
     current_country = models.CharField(
-        max_length=2, choices=Country.choices, blank=True,
+        max_length=2, choices=Country.choices, blank=True, default=Country.NIGERIA,
         help_text="Country the truck is in now, set from the Transits pages."
     )
 

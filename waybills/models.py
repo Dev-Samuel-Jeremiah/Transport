@@ -71,7 +71,7 @@ class Waybill(models.Model):
     commodity = models.CharField(max_length=150, blank=True)
     weight_mt = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
 
-    status = models.CharField(max_length=12, choices=TransitStatus.choices, default=TransitStatus.PENDING)
+    status = models.CharField(max_length=12, choices=TransitStatus.choices, default=TransitStatus.IN_TRANSIT)
 
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,

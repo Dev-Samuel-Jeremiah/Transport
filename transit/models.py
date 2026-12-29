@@ -26,7 +26,7 @@ class Transit(models.Model):
     cargo_description = models.CharField(max_length=200, blank=True)
     cargo_weight_tons = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
 
-    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.IN_TRANSIT)
     scheduled_departure = models.DateTimeField(null=True, blank=True)
     actual_departure = models.DateTimeField(null=True, blank=True)
     expected_arrival = models.DateTimeField(null=True, blank=True)

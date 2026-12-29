@@ -5,7 +5,7 @@
   <input type="hidden" name="next" value="{{ request.get_full_path }}">
   <select name="current_country" class="country-select" aria-label="Country for {{ truck.registration_number }}"
           onchange="this.form.submit()">
-    <option value="" {% if not truck.current_country %}selected{% endif %}>Select country</option>
+    {% if not truck.current_country %}<option value="" selected>Select country</option>{% endif %}
     {% for value, label in country_choices %}
       <option value="{{ value }}" {% if truck.current_country == value %}selected{% endif %}>{{ label }}</option>
     {% endfor %}
