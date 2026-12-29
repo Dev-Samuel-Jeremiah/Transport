@@ -67,7 +67,7 @@
 
   <div class="table-wrap">
     <table>
-      <thead><tr><th class="checkbox-cell"></th><th>Reference</th><th>Company</th><th>Route</th><th>Truck</th><th>Status</th><th>Country</th></tr></thead>
+      <thead><tr><th class="checkbox-cell"></th><th>Reference</th><th>Company</th><th>Route</th><th>Truck</th><th>Status</th><th>Truck Position</th><th>Country</th></tr></thead>
       <tbody>
         {% for t in transits %}
         <tr>
@@ -79,10 +79,11 @@
           <td>{{ t.origin }} → {{ t.destination }}</td>
           <td class="mono">{{ t.truck.registration_number }}</td>
           <td><span class="badge {% if t.status == 'DELIVERED' %}badge-ok{% elif t.status == 'CANCELLED' %}badge-danger{% elif t.status == 'IN_TRANSIT' %}badge-info{% else %}badge-neutral{% endif %}">{{ t.get_status_display }}</span></td>
+          <td class="text-muted cell-wrap">{{ t.truck.last_known_location|default:"—" }}</td>
           <td>{{ t.truck.get_current_country_display|default:"—" }}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="7"><div class="empty-state"><p>No open transits. Delivered trips are on the Delivered page.</p></div></td></tr>
+        <tr><td colspan="8"><div class="empty-state"><p>No open transits. Delivered trips are on the Delivered page.</p></div></td></tr>
         {% endfor %}
       </tbody>
     </table>
