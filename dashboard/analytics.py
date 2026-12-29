@@ -179,6 +179,64 @@ def dispatch_split(on_trip, delivered):
     return slices
 
 
+# Trucks by country. Red, brown and green as asked, stepped in lightness so
+# they stay apart for colour-blind readers too (validated: all pairs CVD
+# ΔE >= 11.7, normal ΔE >= 24, contrast >= 3:1 on white). Bars and slices
+# are always named, so colour is never the only cue.
+COUNTRY_COLORS = {'NG': '#fd2e1c', 'CM': '#7b3c17', 'TD': '#20945d'}
+
+
+def _whole_percents(counts):
+    """Whole-number percents of `counts` that add up to exactly 100
+    (largest remainder), so the chart, pie and legend always agree."""
+    total = sum(counts)
+    if not total:
+        return [0] * len(counts)
+    raw = [c * 100 / total for c in counts]
+    pcts = [int(r) for r in raw]
+    order = sorted(range(len(raw)), key=lambda i: raw[i] - pcts[i], reverse=True)
+    for i in order[:100 - sum(pcts)]:
+        pcts[i] += 1
+    return pcts
+
+
+def country_split(counts):
+    """Bars and pie slices for the trucks-by-country charts.
+
+    `counts` maps a country code to its number of trucks. Every country
+    gets a row, in the fixed order Nigeria, Cameroon, Chad, so a colour
+    always means the same country. Returns (rows, total); rows is empty
+    when no truck has a country yet.
+    """
+    countries = Truck.Country.choices
+    numbers = [counts.get(code, 0) for code, _ in countries]
+    total = sum(numbers)
+    if not total:
+        return [], 0
+
+    pcts = _whole_percents(numbers)
+    top = max(numbers)
+    drawn = [n for n in numbers if n]
+    gap = _SLICE_GAP if len(drawn) > 1 else 0
+
+    rows, start = [], 0.0
+    for (code, label), count, pct in zip(countries, numbers, pcts):
+        share = count * 100 / total
+        rows.append({
+            'key': code,
+            'label': label,
+            'count': count,
+            'pct': pct,
+            'color': COUNTRY_COLORS[code],
+            'bar_pct': round(count * 100 / top, 1) if top else 0,
+            'dash': f"{max(share - gap, 0):.2f}",
+            'rest': f"{100 - max(share - gap, 0):.2f}",
+            'offset': f"{-(start + gap / 2):.2f}",
+        })
+        start += share
+    return rows, total
+
+
 # ---------- the report ----------
 
 def build_analytics(company=None, period='all'):

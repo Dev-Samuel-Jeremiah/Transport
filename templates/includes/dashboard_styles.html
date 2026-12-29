@@ -628,6 +628,39 @@
     background: var(--ad-bar-other);
   }
 
+  /* Trucks by country: each bar wears its country's colour; an empty
+     country shows no stub. The swatch ties the name to the pie legend. */
+  .ad-bar-fill.zero {
+    min-width: 0;
+  }
+
+  .ad-bars-country .ad-bar-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Three bars beside a tall pie: spread them over the panel's height
+     with thicker bars, instead of leaving a gap beneath them. */
+  #country-chart {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ad-bars-country {
+    flex: 1;
+    align-content: center;
+    gap: 14px;
+  }
+
+  .ad-bars-country .ad-bar-track {
+    height: 22px;
+  }
+
+  .ad-bars-country .ad-bar-name {
+    font-size: 0.9rem;
+  }
+
   .ad-bar-row:hover .ad-bar-fill,
   .ad-bar-row:focus-visible .ad-bar-fill {
     filter: brightness(1.15);
@@ -695,13 +728,13 @@
     align-items: stretch;
   }
 
-  #dispatch-pie {
+  .ad-pie-panel {
     display: flex;
     flex-direction: column;
   }
 
-  #dispatch-pie > .ad-pie,
-  #dispatch-pie > .ad-empty {
+  .ad-pie-panel > .ad-pie,
+  .ad-pie-panel > .ad-empty {
     flex: 1;
     align-content: center;
     justify-content: center;
@@ -739,11 +772,11 @@
     animation: ad-pie-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
 
-  #dispatch-pie.has-focus .ad-pie-slice {
+  .ad-pie-panel.has-focus .ad-pie-slice {
     opacity: 0.35;
   }
 
-  #dispatch-pie.has-focus .ad-pie-slice.is-on {
+  .ad-pie-panel.has-focus .ad-pie-slice.is-on {
     opacity: 1;
     stroke-width: 8.2;
   }
@@ -1159,6 +1192,7 @@
     .ad-bar-name  { grid-area: name; }
     .ad-bar-value { grid-area: value; }
     .ad-bar-track { grid-area: bar; height: 12px; }
+    .ad-bars-country .ad-bar-track { height: 16px; }
   }
 
   /* Very narrow phones: one button per row so labels never clip. */
