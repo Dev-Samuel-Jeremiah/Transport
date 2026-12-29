@@ -21,8 +21,8 @@ class Truck(models.Model):
     # Positions offered when a truck in Nigeria is updated from the company
     # Transits page, in route order; "Other" lets the company type its own.
     NIGERIA_POSITIONS = (
-        'Zaria', 'Kano', 'Potiskum', 'Damaturu', 'Benisheik',
-        'Maiduguri', 'Bama', 'Darul Damal', 'Banki',
+        'In Zaria', 'In Kano', 'In Potiskum', 'In Damaturu', 'In Benisheik',
+        'In Maiduguri', 'In Bama', 'In Darul Damal', 'In Banki',
     )
 
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='trucks')
