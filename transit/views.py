@@ -228,6 +228,7 @@ class CompanyTransitListView(CompanyRequiredMixin, ListView):
         ctx = super().get_context_data(**kwargs)
         ctx['status_choices'] = Transit.Status.choices
         ctx['country_choices'] = Truck.Country.choices
+        ctx['nigeria_positions'] = Truck.NIGERIA_POSITIONS
         ctx['filter_status_choices'] = [
             choice for choice in Transit.Status.choices if choice[0] != Transit.Status.DELIVERED
         ]

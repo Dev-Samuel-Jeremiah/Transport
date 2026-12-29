@@ -18,6 +18,13 @@ class Truck(models.Model):
         CAMEROON = 'CM', 'Cameroon'
         CHAD = 'TD', 'Chad'
 
+    # Positions offered when a truck in Nigeria is updated from the company
+    # Transits page, in route order; "Other" lets the company type its own.
+    NIGERIA_POSITIONS = (
+        'Zaria', 'Kano', 'Potiskum', 'Damaturu', 'Benisheik',
+        'Maiduguri', 'Bama', 'Darul Damal', 'Banki',
+    )
+
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='trucks')
     registration_number = models.CharField(max_length=40, unique=True)
     photo = models.ImageField(

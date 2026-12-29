@@ -333,6 +333,17 @@
     outline: none;
   }
 
+  .position-modal select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #dbe3ee;
+    border-radius: 9px;
+    background: #ffffff;
+    font-size: 0.92rem;
+  }
+
   .position-modal-actions {
     display: flex;
     justify-content: flex-end;
@@ -702,6 +713,7 @@
                         data-truck-id="{{ t.truck.pk }}"
                         data-truck-plate="{{ t.truck.registration_number }}"
                         data-truck-status="{{ t.truck.status }}"
+                        data-truck-country="{{ t.truck.current_country }}"
                         data-truck-location="{{ t.truck.last_known_location }}">
                   Edit
                 </button>
@@ -755,8 +767,19 @@
       <input type="hidden" name="status" id="position-modal-status">
       <input type="hidden" name="next"
              value="{% url 'transit:company_list' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">
-      <div class="field-group">
-        <label for="position-modal-location">{{ location_update_form.last_known_location.label }}</label>
+      {# Trucks in Nigeria pick a position from the list; "Other" opens the text box. #}
+      <div class="field-group" id="position-modal-place-group" hidden>
+        <label for="position-modal-place">Truck position in Nigeria</label>
+        <select id="position-modal-place">
+          <option value="">Select position</option>
+          {% for place in nigeria_positions %}
+            <option value="{{ place }}">{{ place }}</option>
+          {% endfor %}
+          <option value="__other__">Other</option>
+        </select>
+      </div>
+      <div class="field-group" id="position-modal-text-group">
+        <label for="position-modal-location" id="position-modal-text-label">{{ location_update_form.last_known_location.label }}</label>
         {{ location_update_form.last_known_location }}
       </div>
       <div class="position-modal-actions">
@@ -778,7 +801,32 @@
   var plateLabel = document.getElementById('position-modal-plate');
   var errorBox = document.getElementById('position-modal-error');
   var saveBtn = document.getElementById('position-modal-save');
+  var placeGroup = document.getElementById('position-modal-place-group');
+  var placeSelect = document.getElementById('position-modal-place');
+  var textGroup = document.getElementById('position-modal-text-group');
+  var textLabel = document.getElementById('position-modal-text-label');
+  var textLabelDefault = textLabel.textContent;
   var activeBtn = null; // the row's "Edit" button that opened the modal
+  var inNigeria = false;
+
+  // In Nigeria the list sets the position; "Other" shows the text box to type it.
+  function showTextBox() {
+    var other = placeSelect.value === '__other__';
+    textGroup.hidden = inNigeria && !other;
+    locationInput.required = !inNigeria || other;
+    textLabel.textContent = inNigeria ? 'Specify the truck position in Nigeria' : textLabelDefault;
+  }
+
+  placeSelect.addEventListener('change', function () {
+    if (placeSelect.value === '__other__') {
+      locationInput.value = '';
+      showTextBox();
+      locationInput.focus();
+    } else {
+      locationInput.value = placeSelect.value;
+      showTextBox();
+    }
+  });
 
   // URL template: swap the placeholder pk (0) for the real truck id per click.
   var urlTemplate = "{% url 'trucks:company_location_update' 0 %}";
@@ -788,11 +836,24 @@
     var truckId = btn.getAttribute('data-truck-id');
     form.action = urlTemplate.replace('/0/', '/' + truckId + '/');
     statusInput.value = btn.getAttribute('data-truck-status');
-    locationInput.value = btn.getAttribute('data-truck-location');
+    var current = btn.getAttribute('data-truck-location') || '';
+    locationInput.value = current;
     plateLabel.textContent = btn.getAttribute('data-truck-plate');
     errorBox.style.display = 'none';
+
+    inNigeria = btn.getAttribute('data-truck-country') === 'NG';
+    placeGroup.hidden = !inNigeria;
+    placeSelect.required = inNigeria;
+    if (inNigeria) {
+      var listed = Array.prototype.some.call(placeSelect.options, function (o) {
+        return o.value === current && o.value !== '' && o.value !== '__other__';
+      });
+      // A listed town is selected; any other saved text opens as "Other".
+      placeSelect.value = listed ? current : (current ? '__other__' : '');
+    }
+    showTextBox();
     backdrop.classList.add('is-open');
-    locationInput.focus();
+    (inNigeria ? placeSelect : locationInput).focus();
   }
 
   function closeModal() {
@@ -814,6 +875,16 @@
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (!activeBtn) return;
+
+    locationInput.value = locationInput.value.trim();
+    if (locationInput.required && !locationInput.value) {
+      errorBox.textContent = inNigeria
+        ? 'Type the truck position, or pick it from the list.'
+        : 'Enter the truck position.';
+      errorBox.style.display = 'block';
+      locationInput.focus();
+      return;
+    }
 
     errorBox.style.display = 'none';
     saveBtn.disabled = true;
