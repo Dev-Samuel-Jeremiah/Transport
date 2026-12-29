@@ -7,6 +7,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import CreateView, DetailView, ListView, UpdateView, View
 
 from accounts.permissions import AdminRequiredMixin, CompanyRequiredMixin
+from dashboard.analytics import trucks_by_country
 
 from .forms import (
     TruckConsignmentUpdateForm, TruckDocumentForm, TruckForm, TruckLocationUpdateForm, TruckPhotoForm,
@@ -170,6 +171,8 @@ class CompanyTruckListView(CompanyRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx['location_update_form'] = TruckLocationUpdateForm()
+        # The whole fleet by country; the location filter only narrows the table.
+        ctx.update(trucks_by_country(Truck.objects.filter(company=self.get_company())))
         return ctx
 
 

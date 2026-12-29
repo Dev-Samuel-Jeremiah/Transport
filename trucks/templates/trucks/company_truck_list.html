@@ -10,6 +10,19 @@
   <a href="{% url 'trucks:company_create' %}" class="btn btn-accent">+ Add Truck</a>
 </div>
 
+{% include "includes/dashboard_styles.html" %}
+<style>
+  .fleet-country {
+    --ad-gap: 20px;
+    margin-bottom: 20px;
+    padding-bottom: 0;
+  }
+</style>
+{# The dashboards' country bars and pie, for the whole fleet (the location filter is for the table). #}
+<div class="admin-dashboard fleet-country">
+  {% include "dashboard/_country_charts.html" with for_company=True %}
+</div>
+
 <form method="get" class="field-group" style="max-width:420px;display:flex;gap:10px;">
   <input type="text" name="location" placeholder="Filter by location…" value="{{ request.GET.location }}">
   <button type="submit" class="btn btn-outline btn-sm">Filter</button>
@@ -222,5 +235,6 @@
   });
 })();
 </script>
+{% include "dashboard/_pie_script.html" %}
 
 {% endblock %}
