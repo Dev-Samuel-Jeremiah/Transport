@@ -91,12 +91,12 @@ def _num(value):
     return value
 
 
-def tonnage_by_transporter(limit=8):
+def tonnage_by_transporter(limit=None):
     """MT loaded per transporter, from waybill weights, biggest first.
 
     A waybill is raised at loading, so its `weight_mt` is the tonnage that
-    company loaded. The top `limit` companies get their own bar; any others
-    fold into a single "Others" row rather than a long tail of slivers.
+    company loaded. Every company that loaded gets its own bar; pass `limit`
+    to keep only the top ones and fold the rest into a single "Others" row.
     Returns (rows, total_mt, total_waybills).
     """
     grouped = list(
@@ -118,7 +118,7 @@ def tonnage_by_transporter(limit=8):
         }
         for r in grouped[:limit]
     ]
-    rest = grouped[limit:]
+    rest = grouped[limit:] if limit is not None else []
     if rest:
         rows.append({
             'pk': None,
