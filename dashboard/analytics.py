@@ -454,6 +454,8 @@ def build_analytics(company=None, period='all'):
     ).count()
 
     return {
+        # Where the trucks are now: follows the company filter, not the period.
+        **trucks_by_country(trucks),
         'generated_at': now,
         'period': period,
         'period_label': dict(PERIOD_CHOICES).get(period, 'All time'),

@@ -683,7 +683,14 @@
     details.table-view table { display: table; }
     .card, .kpi { box-shadow: none; break-inside: avoid; }
   }
+
+  .analysis .analysis-country {
+    --ad-gap: 20px;
+    margin-bottom: 20px;
+    padding-bottom: 0;
+  }
 </style>
+{% include "includes/dashboard_styles.html" %}
 
 <div class="analysis">
 
@@ -804,6 +811,13 @@
       <div class="counter-label">LTIs</div>
     </div>
   </section>
+
+  <!-- ===================== trucks by country ===================== -->
+
+  {# The dashboards' country bars and pie, scoped in .admin-dashboard so the shared styles apply. #}
+  <div class="admin-dashboard analysis-country">
+    {% include "dashboard/_country_charts.html" %}
+  </div>
 
   <!-- ===================== lifecycle + fleet ===================== -->
 
@@ -1184,5 +1198,6 @@
   </section>
 
 </div>
+{% include "dashboard/_pie_script.html" %}
 
 {% endblock %}
