@@ -13,7 +13,7 @@ A waybill with no such trip keeps its own imported status, worded the way the
 Transits page words it: "Offloaded" there reads "Delivered".
 """
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from transit.models import Transit
 
@@ -86,12 +86,21 @@ def attach_trip_status(waybills):
     return waybills
 
 
-def filter_by_trip_status(qs, status):
-    """Keep the waybills whose shown status is `status`."""
+def _shown_statuses(qs):
+    """[(waybill_id, shown status)] for every waybill in `qs`."""
     rows = list(qs.values_list('pk', 'truck_id', 'status'))
     trip_map = trip_status_map(t for _, t, _ in rows)
-    keep = [
-        pk for pk, _, own in rows
-        if (trip_map.get(pk) or OWN_STATUS_AS_TRIP.get(own, Transit.Status.PENDING)) == status
+    return [
+        (pk, trip_map.get(pk) or OWN_STATUS_AS_TRIP.get(own, Transit.Status.PENDING))
+        for pk, _, own in rows
     ]
-    return qs.filter(pk__in=keep)
+
+
+def filter_by_trip_status(qs, status):
+    """Keep the waybills whose shown status is `status`."""
+    return qs.filter(pk__in=[pk for pk, shown in _shown_statuses(qs) if shown == status])
+
+
+def trip_status_counts(qs):
+    """{shown status: number of waybills} for `qs`, for charts."""
+    return Counter(shown for _, shown in _shown_statuses(qs))

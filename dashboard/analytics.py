@@ -18,6 +18,7 @@ from drivers.models import Driver, DriverDocument
 from transit.models import Transit
 from trucks.models import Truck, TruckDocument
 from waybills.models import LTI, Waybill
+from waybills.trip_status import trip_status_counts
 
 # Fixed colour per entity — validated with the dataviz palette validator
 # (adjacent CVD ΔE 9.9, normal-vision ΔE 24.0 on a white surface). Colour
@@ -35,13 +36,6 @@ TRUCK_STATUS_COLORS = {
     'ON_TRIP': '#2a78d6',
     'MAINTENANCE': '#eda100',
     'INACTIVE': '#94a3b8',
-}
-
-WAYBILL_STATUS_COLORS = {
-    'PENDING': '#eda100',
-    'IN_TRANSIT': '#2a78d6',
-    'OFFLOADED': '#1baf7a',
-    'CANCELLED': '#d03b3b',
 }
 
 SERIES_BLUE = '#2a78d6'
@@ -237,10 +231,8 @@ def build_analytics(company=None, period='all'):
         row['status']: row['n']
         for row in trucks.values('status').annotate(n=Count('id'))
     }
-    waybill_status_counts = {
-        row['status']: row['n']
-        for row in waybills.values('status').annotate(n=Count('id'))
-    }
+    # As the Waybills page shows it: the status of each waybill's trip.
+    waybill_status_counts = trip_status_counts(waybills)
 
     delivered_count = status_counts.get(Transit.Status.DELIVERED, 0)
     in_transit_count = status_counts.get(Transit.Status.IN_TRANSIT, 0)
@@ -420,7 +412,7 @@ def build_analytics(company=None, period='all'):
             truck_status_counts, Truck.Status.choices, TRUCK_STATUS_COLORS, truck_total
         ),
         'waybill_status_rows': _share_rows(
-            waybill_status_counts, Waybill.TransitStatus.choices, WAYBILL_STATUS_COLORS, waybill_total
+            waybill_status_counts, Transit.Status.choices, TRANSIT_STATUS_COLORS, waybill_total
         ),
 
         # series & rankings
