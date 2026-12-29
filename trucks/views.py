@@ -97,6 +97,8 @@ class AdminTruckListView(AdminRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx['status_choices'] = Truck.Status.choices
+        # Every truck by country; the search and filters only narrow the table.
+        ctx.update(trucks_by_country(Truck.objects.all()))
         return ctx
 
 

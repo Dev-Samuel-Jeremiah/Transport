@@ -9,6 +9,19 @@
   </div>
 </div>
 
+{% include "includes/dashboard_styles.html" %}
+<style>
+  .fleet-country {
+    --ad-gap: 20px;
+    margin-bottom: 20px;
+    padding-bottom: 0;
+  }
+</style>
+{# The dashboards' country bars and pie, for every truck (the search and filters are for the table). #}
+<div class="admin-dashboard fleet-country">
+  {% include "dashboard/_country_charts.html" %}
+</div>
+
 <form method="get" class="field-group" style="display:flex;gap:10px;flex-wrap:wrap;">
   <input type="text" name="q" placeholder="Search plate number…" value="{{ request.GET.q }}">
   <input type="text" name="location" placeholder="Filter by location…" value="{{ request.GET.location }}">
@@ -145,4 +158,5 @@
     updateState();
   })();
 </script>
+{% include "dashboard/_pie_script.html" %}
 {% endblock %}
