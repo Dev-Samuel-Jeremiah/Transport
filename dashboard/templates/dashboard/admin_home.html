@@ -255,6 +255,7 @@
                   <th>Route</th>
                   <th class="ad-hide-sm ad-wrap">Company</th>
                   <th>Truck</th>
+                  <th class="ad-wrap">Truck Position</th>
                   <th class="ad-hide-sm ad-wrap">Driver</th>
                 </tr>
               </thead>
@@ -271,6 +272,7 @@
                     </td>
                     <td class="ad-hide-sm ad-wrap">{{ t.company.name }}</td>
                     <td><span class="ad-plate mono">{{ t.truck.registration_number }}</span></td>
+                    <td class="ad-wrap">{% if t.truck.last_known_location %}{{ t.truck.last_known_location }}{% else %}<span class="ad-muted">—</span>{% endif %}</td>
                     <td class="ad-hide-sm ad-wrap">{% if t.driver %}{{ t.driver.full_name }}{% else %}<span class="ad-muted">Unassigned</span>{% endif %}</td>
                   </tr>
                 {% endfor %}
