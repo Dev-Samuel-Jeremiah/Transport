@@ -296,7 +296,7 @@ def position_lists():
         code: {
             'country': Truck.Country(code).label,
             'places': list(places),
-            # Added after a position typed under "Other" (Nigeria only).
+            # Added after a position typed under "Other", e.g. "(Nigeria)".
             'tag': Truck.POSITION_TAGS.get(code, ''),
         }
         for code, places in Truck.POSITIONS.items()

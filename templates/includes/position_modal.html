@@ -284,7 +284,7 @@ position_url: the save URL for truck 0, e.g. {% url 'trucks:company_location_upd
         if (!response.ok && response.status !== 0) {
           throw new Error('Save failed');
         }
-        // As saved: a Nigerian truck's position ends with "(Nigeria)".
+        // As saved: the position ends with the truck's country, e.g. "(Nigeria)".
         var newLocation = tagged(locationInput.value);
         var row = activeBtn.closest('tr');
         var textEl = row ? row.querySelector('.position-text') : null;

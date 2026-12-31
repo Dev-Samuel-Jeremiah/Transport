@@ -77,7 +77,7 @@ class TruckLocationUpdateForm(forms.ModelForm):
         }
 
     def clean_last_known_location(self):
-        # A Nigerian truck's position ends with "(Nigeria)".
+        # The position ends with the truck's country, e.g. "(Nigeria)".
         position = self.instance.tag_position(self.cleaned_data.get('last_known_location'))
         limit = Truck._meta.get_field('last_known_location').max_length
         if len(position) > limit:

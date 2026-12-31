@@ -43,6 +43,8 @@ class Truck(models.Model):
     # Added after a position typed under "Other" for a truck in that country.
     POSITION_TAGS = {
         Country.NIGERIA: '(Nigeria)',
+        Country.CAMEROON: '(Cameroon)',
+        Country.CHAD: '(Chad)',
     }
 
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='trucks')
@@ -96,8 +98,9 @@ class Truck(models.Model):
         ordering = ['registration_number']
 
     def tag_position(self, text):
-        """The position as saved: a Nigerian truck's position ends with
-        "(Nigeria)", added here unless it is there already."""
+        """The position as saved: it ends with the truck's country, e.g.
+        "(Nigeria)", "(Cameroon)" or "(Chad)", added here unless it is there
+        already. A truck with no country is left as typed."""
         text = (text or '').strip()
         tag = self.POSITION_TAGS.get(self.current_country)
         if text and tag and not text.casefold().endswith(tag.casefold()):
