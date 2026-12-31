@@ -767,7 +767,7 @@
       <input type="hidden" name="status" id="position-modal-status">
       <input type="hidden" name="next"
              value="{% url 'transit:company_list' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">
-      {# A truck in a country with a list (Nigeria, Cameroon) picks its position from it; "Other" opens the text box. #}
+      {# A truck picks its position from its country's list (Nigeria, Cameroon, Chad); "Other" opens the text box. #}
       <div class="field-group" id="position-modal-place-group" hidden>
         <label for="position-modal-place" id="position-modal-place-label">Truck position</label>
         <select id="position-modal-place"></select>
