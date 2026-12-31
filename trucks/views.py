@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.db.models import ProtectedError
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.utils import timezone
@@ -66,6 +67,37 @@ def _update_truck_country(request, truck, fallback):
     ):
         return redirect(next_url)
     return redirect(fallback)
+
+
+class AdminTruckPositionView(AdminRequiredMixin, View):
+    """Set a truck's position from the Edit window on the admin Transits page.
+    Only the position changes; the window saves in the background, so an
+    XHR gets JSON back and a plain form post goes back to the page."""
+
+    def post(self, request, pk):
+        truck = get_object_or_404(Truck, pk=pk)
+        position = request.POST.get('last_known_location', '').strip()
+        limit = Truck._meta.get_field('last_known_location').max_length
+        background = request.headers.get('x-requested-with') == 'XMLHttpRequest'
+
+        if not position or len(position) > limit:
+            if background:
+                return JsonResponse({'ok': False}, status=400)
+            messages.error(request, "Enter the truck position.")
+        else:
+            truck.last_known_location = position
+            truck.last_location_updated_at = timezone.now()
+            truck.save(update_fields=['last_known_location', 'last_location_updated_at'])
+            if background:
+                return JsonResponse({'ok': True, 'position': position})
+            messages.success(request, f"{truck.registration_number}: position set to {position}.")
+
+        next_url = request.POST.get('next')
+        if next_url and url_has_allowed_host_and_scheme(
+            next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+        ):
+            return redirect(next_url)
+        return redirect('transit:admin_list')
 
 
 class CompanyTruckCountryView(CompanyRequiredMixin, View):

@@ -1,0 +1,301 @@
+{% comment %}
+The "Update Truck Position" window, shared by the company and admin Transits pages.
+Each row needs a button.position-edit-btn with data-truck-id, -plate, -status, -country
+and -location, and a .position-text in its row. Needs position_lists (by country) and
+position_url: the save URL for truck 0, e.g. {% url 'trucks:company_location_update' 0 %}.
+{% endcomment %}
+<style>
+  .position-edit-btn {
+    flex: none;
+    padding: 4px 10px;
+    border: 1px solid #dbe3ee;
+    border-radius: 7px;
+    background: #f8fafc;
+    color: #1d4ed8;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .position-edit-btn:hover {
+    background: #eaf3ff;
+  }
+
+  .position-modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(15, 23, 42, 0.45);
+  }
+
+  .position-modal-backdrop.is-open {
+    display: flex;
+  }
+
+  .position-modal {
+    width: 100%;
+    max-width: 420px;
+    padding: 24px;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  }
+
+  .position-modal h3 {
+    margin: 0 0 4px;
+    color: #0f172a;
+    font-size: 1.05rem;
+    font-weight: 800;
+  }
+
+  .position-modal p.helptext {
+    margin: 0 0 18px;
+    color: #64748b;
+    font-size: 0.83rem;
+  }
+
+  .position-modal-error {
+    margin: 0 0 16px;
+    padding: 10px 12px;
+    border: 1px solid #fecaca;
+    border-radius: 9px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 0.83rem;
+    font-weight: 600;
+  }
+
+  .position-text {
+    transition: background 0.4s ease, border-radius 0.4s ease;
+    padding: 2px 4px;
+    border-radius: 5px;
+  }
+
+  .position-text.position-just-updated {
+    background: #dcfce7;
+  }
+
+  .position-modal .field-group {
+    margin-bottom: 18px;
+  }
+
+  .position-modal label {
+    display: block;
+    margin-bottom: 8px;
+    color: #334155;
+    font-size: 0.85rem;
+    font-weight: 750;
+  }
+
+  .position-modal input[type="text"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #dbe3ee;
+    border-radius: 9px;
+    font-size: 0.92rem;
+    outline: none;
+  }
+
+  .position-modal select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #dbe3ee;
+    border-radius: 9px;
+    background: #ffffff;
+    font-size: 0.92rem;
+  }
+
+  .position-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+</style>
+
+<div class="position-modal-backdrop" id="position-modal-backdrop">
+  <div class="position-modal">
+    <h3>Update Truck Position</h3>
+    <p class="helptext" id="position-modal-plate"></p>
+    <p class="position-modal-error" id="position-modal-error" style="display:none;"></p>
+    <form method="post" id="position-modal-form" action="">
+      {% csrf_token %}
+      <input type="hidden" name="status" id="position-modal-status">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      {# A truck picks its position from its country's list (Nigeria, Cameroon, Chad); "Other" opens the text box. #}
+      <div class="field-group" id="position-modal-place-group" hidden>
+        <label for="position-modal-place" id="position-modal-place-label">Truck position</label>
+        <select id="position-modal-place"></select>
+      </div>
+      <div class="field-group" id="position-modal-text-group">
+        <label for="position-modal-location" id="position-modal-text-label">Last known location</label>
+        <input type="text" name="last_known_location" id="position-modal-location" maxlength="200"
+               placeholder="e.g. 'Cleared Ore checkpoint'">
+      </div>
+      <div class="position-modal-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="position-modal-cancel">Cancel</button>
+        <button type="submit" class="btn btn-accent btn-sm" id="position-modal-save">Save Position</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{{ position_lists|json_script:"position-lists" }}
+<script>
+(function () {
+  var backdrop = document.getElementById('position-modal-backdrop');
+  var form = document.getElementById('position-modal-form');
+  if (!backdrop || !form) return;
+
+  var statusInput = document.getElementById('position-modal-status');
+  var locationInput = document.querySelector('#position-modal-form input[name="last_known_location"]');
+  var plateLabel = document.getElementById('position-modal-plate');
+  var errorBox = document.getElementById('position-modal-error');
+  var saveBtn = document.getElementById('position-modal-save');
+  var placeGroup = document.getElementById('position-modal-place-group');
+  var placeSelect = document.getElementById('position-modal-place');
+  var textGroup = document.getElementById('position-modal-text-group');
+  var textLabel = document.getElementById('position-modal-text-label');
+  var placeLabel = document.getElementById('position-modal-place-label');
+  var textLabelDefault = textLabel.textContent;
+  var positionLists = JSON.parse(document.getElementById('position-lists').textContent);
+  var activeBtn = null; // the row's "Edit" button that opened the modal
+  var list = null;      // the open truck's country list, if its country has one
+
+  function option(value, text) {
+    var o = document.createElement('option');
+    o.value = value;
+    o.textContent = text;  // place names go in as text, never HTML
+    return o;
+  }
+
+  // Fill the dropdown with the country's places, then "Other".
+  function fillPlaces(places) {
+    placeSelect.replaceChildren(option('', 'Select position'));
+    places.forEach(function (p) { placeSelect.appendChild(option(p, p)); });
+    placeSelect.appendChild(option('__other__', 'Other'));
+  }
+
+  // With a list, it sets the position and "Other" shows the text box to type it.
+  function showTextBox() {
+    var other = placeSelect.value === '__other__';
+    textGroup.hidden = !!list && !other;
+    locationInput.required = !list || other;
+    textLabel.textContent = list ? 'Specify the truck position in ' + list.country : textLabelDefault;
+  }
+
+  placeSelect.addEventListener('change', function () {
+    if (placeSelect.value === '__other__') {
+      locationInput.value = '';
+      showTextBox();
+      locationInput.focus();
+    } else {
+      locationInput.value = placeSelect.value;
+      showTextBox();
+    }
+  });
+
+  // URL template: swap the placeholder pk (0) for the real truck id per click.
+  var urlTemplate = "{{ position_url|escapejs }}";
+
+  function openModal(btn) {
+    activeBtn = btn;
+    var truckId = btn.getAttribute('data-truck-id');
+    form.action = urlTemplate.replace('/0/', '/' + truckId + '/');
+    statusInput.value = btn.getAttribute('data-truck-status');
+    var current = btn.getAttribute('data-truck-location') || '';
+    locationInput.value = current;
+    plateLabel.textContent = btn.getAttribute('data-truck-plate');
+    errorBox.style.display = 'none';
+
+    list = positionLists[btn.getAttribute('data-truck-country')] || null;
+    placeGroup.hidden = !list;
+    placeSelect.required = !!list;
+    if (list) {
+      placeLabel.textContent = 'Truck position in ' + list.country;
+      fillPlaces(list.places);
+      // A listed place is selected; any other saved text opens as "Other".
+      placeSelect.value = list.places.indexOf(current) !== -1 ? current : (current ? '__other__' : '');
+    }
+    showTextBox();
+    backdrop.classList.add('is-open');
+    (list ? placeSelect : locationInput).focus();
+  }
+
+  function closeModal() {
+    backdrop.classList.remove('is-open');
+    activeBtn = null;
+  }
+
+  document.querySelectorAll('.position-edit-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () { openModal(btn); });
+  });
+
+  document.getElementById('position-modal-cancel').addEventListener('click', closeModal);
+  backdrop.addEventListener('click', function (e) {
+    if (e.target === backdrop) closeModal();
+  });
+
+  // Save via fetch so the position updates right here on the Transit page —
+  // no redirect, no visiting the truck's own profile page.
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!activeBtn) return;
+
+    locationInput.value = locationInput.value.trim();
+    if (locationInput.required && !locationInput.value) {
+      errorBox.textContent = list
+        ? 'Type the truck position, or pick it from the list.'
+        : 'Enter the truck position.';
+      errorBox.style.display = 'block';
+      locationInput.focus();
+      return;
+    }
+
+    errorBox.style.display = 'none';
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving…';
+
+    fetch(form.action, {
+      method: 'POST',
+      body: new FormData(form),
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      credentials: 'same-origin',
+    })
+      .then(function (response) {
+        // The endpoint responds with a redirect on success; a non-403/500
+        // status (even a redirect, which fetch follows transparently)
+        // means the save went through.
+        if (!response.ok && response.status !== 0) {
+          throw new Error('Save failed');
+        }
+        var newLocation = locationInput.value;
+        var row = activeBtn.closest('tr');
+        var textEl = row ? row.querySelector('.position-text') : null;
+        if (textEl) {
+          textEl.textContent = newLocation || '—';
+          textEl.classList.add('position-just-updated');
+          setTimeout(function () { textEl.classList.remove('position-just-updated'); }, 1200);
+        }
+        activeBtn.setAttribute('data-truck-location', newLocation);
+        closeModal();
+      })
+      .catch(function () {
+        errorBox.textContent = "Couldn't save the position. Please try again.";
+        errorBox.style.display = 'block';
+      })
+      .finally(function () {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Position';
+      });
+  });
+})();
+</script>

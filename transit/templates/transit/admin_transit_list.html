@@ -79,7 +79,17 @@
           <td>{{ t.origin }} → {{ t.destination }}</td>
           <td class="mono">{{ t.truck.registration_number }}</td>
           <td><span class="badge {% if t.status == 'DELIVERED' %}badge-ok{% elif t.status == 'CANCELLED' %}badge-danger{% elif t.status == 'IN_TRANSIT' %}badge-info{% else %}badge-neutral{% endif %}">{{ t.get_status_display }}</span></td>
-          <td class="text-muted cell-wrap">{{ t.truck.last_known_location|default:"—" }}</td>
+          <td>
+            <div class="admin-position-cell">
+              <span class="position-text text-muted">{{ t.truck.last_known_location|default:"—" }}</span>
+              <button type="button" class="position-edit-btn"
+                      data-truck-id="{{ t.truck.pk }}"
+                      data-truck-plate="{{ t.truck.registration_number }}"
+                      data-truck-status="{{ t.truck.status }}"
+                      data-truck-country="{{ t.truck.current_country }}"
+                      data-truck-location="{{ t.truck.last_known_location }}">Edit</button>
+            </div>
+          </td>
           <td>{{ t.truck.get_current_country_display|default:"—" }}</td>
         </tr>
         {% empty %}
@@ -97,6 +107,13 @@
   {% if page_obj.has_next %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.next_page_number }}">Next →</a>{% endif %}
 </div>
 {% endif %}
+
+{# The same Edit window and position lists as the company Transits page. #}
+<style>
+  .admin-position-cell { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+</style>
+{% url 'trucks:admin_position_update' 0 as position_url %}
+{% include "includes/position_modal.html" %}
 
 <script>
   (function () {

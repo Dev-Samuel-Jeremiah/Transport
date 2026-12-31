@@ -10,6 +10,7 @@ urlpatterns = [
     path('bulk-delete/', views.AdminTruckBulkDeleteView.as_view(), name='admin_bulk_delete'),
     path('<int:pk>/', views.AdminTruckDetailView.as_view(), name='admin_detail'),
     path('<int:pk>/photo/', views.AdminTruckPhotoView.as_view(), name='admin_photo'),
+    path('<int:pk>/position/', views.AdminTruckPositionView.as_view(), name='admin_position_update'),
 
     # Company: manage own fleet
     path('mine/', views.CompanyTruckListView.as_view(), name='company_list'),

@@ -228,11 +228,7 @@ class CompanyTransitListView(CompanyRequiredMixin, ListView):
         ctx = super().get_context_data(**kwargs)
         ctx['status_choices'] = Transit.Status.choices
         ctx['country_choices'] = Truck.Country.choices
-        # Position lists for the Edit window, by country code.
-        ctx['position_lists'] = {
-            code: {'country': Truck.Country(code).label, 'places': list(places)}
-            for code, places in Truck.POSITIONS.items()
-        }
+        ctx['position_lists'] = position_lists()
         ctx['filter_status_choices'] = [
             choice for choice in Transit.Status.choices if choice[0] != Transit.Status.DELIVERED
         ]
@@ -424,6 +420,15 @@ def _safe_next(request, fallback):
     return reverse(fallback)
 
 
+def position_lists():
+    """The truck position lists for the Edit window on the Transits pages,
+    by country code."""
+    return {
+        code: {'country': Truck.Country(code).label, 'places': list(places)}
+        for code, places in Truck.POSITIONS.items()
+    }
+
+
 def admin_register_queryset(params):
     """The admin Transits page across all companies, delivered trips left
     out: those are on the Delivered page, awaiting confirmation or already
@@ -456,6 +461,7 @@ class AdminTransitListView(AdminRequiredMixin, ListView):
         ctx['status_choices'] = [
             choice for choice in Transit.Status.choices if choice[0] != Transit.Status.DELIVERED
         ]
+        ctx['position_lists'] = position_lists()
         return ctx
 
     def paginate_queryset(self, queryset, page_size):
