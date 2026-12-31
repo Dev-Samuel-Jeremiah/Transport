@@ -572,7 +572,7 @@
             </td>
 
             <td class="cargo-cell" data-label="MT">
-              {% if t.display_weight_mt %}{{ t.display_weight_mt|floatformat:"-2" }} MT{% else %}—{% endif %}
+              {% if t.display_weight_mt %}{{ t.display_weight_mt|floatformat:"3g" }}MT{% else %}—{% endif %}
             </td>
             <td data-label="Status">
               <span class="badge {% if t.status == 'DELIVERED' %}badge-ok{% elif t.status == 'CANCELLED' %}badge-danger{% elif t.status == 'IN_TRANSIT' %}badge-info{% else %}badge-neutral{% endif %}">
