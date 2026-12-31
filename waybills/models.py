@@ -5,6 +5,8 @@ from companies.models import Company
 from drivers.models import Driver
 from trucks.models import Truck
 
+from .dates import normalize_waybill_date
+
 
 class LTI(models.Model):
     """A Local Transit Instrument. One company can raise many LTIs, and each
@@ -54,7 +56,7 @@ class Waybill(models.Model):
 
     lti = models.ForeignKey(LTI, on_delete=models.CASCADE, related_name='waybills')
     waybill_number = models.CharField(max_length=60)
-    date = models.CharField(max_length=40, blank=True, help_text="e.g. '9 Jul' or '2026-07-09'.")
+    date = models.CharField('departure date', max_length=40, blank=True, help_text='DD/MM/YY, e.g. 31/12/26.')
 
     transporter_name = models.CharField(max_length=150, blank=True)
     truck = models.ForeignKey(
@@ -88,6 +90,11 @@ class Waybill(models.Model):
 
     def __str__(self):
         return self.waybill_number
+
+    def save(self, *args, **kwargs):
+        # Always DD/MM/YY with no time of day, however the date was entered.
+        self.date = normalize_waybill_date(self.date)
+        super().save(*args, **kwargs)
 
     @property
     def company(self):

@@ -10,13 +10,14 @@ from companies.models import Company
 from drivers.models import Driver
 from trucks.models import Truck
 
+from .dates import normalize_waybill_date
 from .models import LTI, Waybill
 
 # ---------- Column layouts ----------
 
 WAYBILL_COLUMNS = [
     ('Waybill No', 'waybill_number'),
-    ('Date', 'date'),
+    ('Departure Date', 'date'),
     ('Transporter Name', 'transporter_name'),
     ('Vehicle Id', 'vehicle_id'),
     ('Driver Name', 'driver_name'),
@@ -44,6 +45,7 @@ LTI_COMPANY_COLUMN = ('Company', 'company_name')
 WAYBILL_HEADER_ALIASES = {
     'waybill no': 'waybill_number', 'waybill number': 'waybill_number', 'waybill': 'waybill_number',
     'date': 'date', 'date/time': 'date',
+    'departure date': 'date', 'departure': 'date', 'departure date/time': 'date',
     'transporter name': 'transporter_name', 'transporter': 'transporter_name',
     'vehicle id': 'vehicle_id', 'vehicle': 'vehicle_id',
     'driver name': 'driver_name', 'driver': 'driver_name',
@@ -313,7 +315,7 @@ def _create_waybill_from_record(rec, lti, user):
     waybill = Waybill.objects.create(
         lti=lti,
         waybill_number=waybill_number,
-        date=_clean_text(rec.get('date')),
+        date=normalize_waybill_date(rec.get('date')),
         transporter_name=_clean_text(rec.get('transporter_name')),
         truck=truck,
         vehicle_id=vehicle_id,

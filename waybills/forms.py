@@ -1,5 +1,6 @@
 from django import forms
 
+from .dates import normalize_waybill_date
 from .models import LTI, Waybill
 
 
@@ -21,7 +22,7 @@ class WaybillForm(forms.ModelForm):
             'origin', 'destination', 'commodity', 'weight_mt', 'status',
         ]
         widgets = {
-            'date': forms.TextInput(attrs={'placeholder': "e.g. '9 Jul' or '2026-07-09'"}),
+            'date': forms.TextInput(attrs={'placeholder': 'DD/MM/YY'}),
         }
 
     def __init__(self, *args, company=None, lti=None, **kwargs):
@@ -35,3 +36,6 @@ class WaybillForm(forms.ModelForm):
             self.fields['lti'].widget = forms.HiddenInput()
         self.fields['truck'].required = False
         self.fields['driver'].required = False
+
+    def clean_date(self):
+        return normalize_waybill_date(self.cleaned_data.get('date'))

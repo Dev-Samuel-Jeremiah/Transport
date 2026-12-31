@@ -237,7 +237,8 @@
     font-weight: 800;
   }
 
-  .route-cell {
+  .route-cell,
+  .date-cell {
     white-space: nowrap;
   }
 
@@ -582,6 +583,7 @@
             <tr>
               <th class="checkbox-cell"></th>
               <th>Waybill No.</th>
+              <th>Departure Date</th>
               <th>LTI</th>
               <th>Company</th>
               <th>Origin</th>
@@ -602,6 +604,10 @@
 
               <td class="mono">
                 <strong class="waybill-number">{{ w.waybill_number }}</strong>
+              </td>
+
+              <td class="text-muted mono date-cell">
+                {{ w.date|default:"—" }}
               </td>
 
               <td>
@@ -643,7 +649,7 @@
 
             {% empty %}
             <tr>
-              <td colspan="10">
+              <td colspan="11">
                 <div class="empty-state">
                   <div class="empty-state-icon">🚚</div>
                   <h3>No waybills found</h3>
