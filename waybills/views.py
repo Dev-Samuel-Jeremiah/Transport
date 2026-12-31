@@ -192,7 +192,7 @@ class AdminLTIDetailView(AdminRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx['waybills'] = attach_trip_status(self.object.waybills.select_related('truck'))
+        ctx['waybills'] = _with_days_in_transit(attach_trip_status(self.object.waybills.select_related('truck')))
         return ctx
 
 
