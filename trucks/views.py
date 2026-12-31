@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.db.models import ProtectedError
+from django.db.models import OuterRef, ProtectedError, Subquery
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
@@ -13,6 +13,8 @@ from dashboard.analytics import trucks_by_country
 from .forms import (
     TruckConsignmentUpdateForm, TruckDocumentForm, TruckForm, TruckLocationUpdateForm, TruckPhotoForm,
 )
+from transit.models import Transit
+
 from .models import Truck
 
 
@@ -113,24 +115,36 @@ class AdminTruckListView(AdminRequiredMixin, ListView):
     context_object_name = 'trucks'
     paginate_by = 25
 
+    # The value for trucks that have never run a trip, in the Status filter.
+    NO_TRIP = 'NONE'
+
     def get_queryset(self):
-        qs = Truck.objects.select_related('company', 'assigned_driver')
+        # Status is the status of the truck's latest trip, as the Transits
+        # page shows it, so an update there shows here straight away.
+        latest_trip = Transit.objects.filter(truck=OuterRef('pk')).order_by('-created_at', '-pk')
+        qs = Truck.objects.select_related('company', 'assigned_driver').annotate(
+            trip_status=Subquery(latest_trip.values('status')[:1]),
+        )
         q = self.request.GET.get('q')
         status = self.request.GET.get('status')
         location = self.request.GET.get('location')
         if q:
             qs = qs.filter(registration_number__icontains=q)
-        if status:
-            qs = qs.filter(status=status)
+        if status == self.NO_TRIP:
+            qs = qs.filter(trip_status__isnull=True)
+        elif status:
+            qs = qs.filter(trip_status=status)
         if location:
             qs = qs.filter(last_known_location__icontains=location)
         return qs
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx['status_choices'] = Truck.Status.choices
-        # Every truck by country; the search and filters only narrow the table.
-        ctx.update(trucks_by_country(Truck.objects.all()))
+        ctx['status_choices'] = Transit.Status.choices + [(self.NO_TRIP, 'No trip')]
+        labels = dict(Transit.Status.choices)
+        ctx['trucks'] = ctx['object_list'] = list(ctx['trucks'])
+        for truck in ctx['trucks']:
+            truck.trip_status_label = labels.get(truck.trip_status, '')
         return ctx
 
 
