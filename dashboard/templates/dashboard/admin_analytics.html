@@ -6,10 +6,8 @@
 
 <style>
   /* ================= Analysis page =================
-     Depth is carried by the page chrome — layered shadows, a perspective
-     grid, extruded marks. The ENCODING stays honest: on every extruded
-     bar only the front face height/width carries the value, and the
-     extrusion depth is a constant, so two bars remain directly comparable.
+     A flat, report-style layout: white cards on the page, hairline
+     borders, one soft shadow, and flat marks with rounded data-ends.
      Palette: fixed per entity, validated for colour-vision deficiency
      (worst adjacent ΔE 9.9 deutan / 24.0 normal on white). Colour follows
      the entity, never its rank.
@@ -22,7 +20,9 @@
     --line: #e8edf4;
     --surface: #ffffff;
     --plane: #f4f7fc;
-    --depth: 9px;
+    --depth: 0px;
+    --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px -6px rgba(15, 23, 42, 0.07);
+    --radius: 16px;
 
     --s-pending: #eda100;
     --s-transit: #2a78d6;
@@ -40,32 +40,14 @@
   .analysis-hero {
     position: relative;
     overflow: hidden;
-    padding: 34px 36px 38px;
-    margin-bottom: 22px;
-    border-radius: 22px;
+    padding: 28px 32px;
+    margin-bottom: 18px;
+    border-radius: var(--radius);
     color: #fff;
     background:
-      radial-gradient(1000px 300px at 82% -30%, rgba(93, 162, 255, 0.42), transparent 62%),
-      linear-gradient(125deg, #061224 0%, #0e2748 46%, #17407a 100%);
-    box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.14) inset,
-      0 22px 44px -18px rgba(8, 25, 52, 0.62),
-      0 46px 90px -40px rgba(8, 25, 52, 0.5);
-  }
-
-  /* receding perspective grid — the page's one piece of pure decoration */
-  .analysis-hero::before {
-    content: "";
-    position: absolute;
-    inset: auto -30% -58% -30%;
-    height: 200px;
-    background-image:
-      linear-gradient(rgba(122, 176, 255, 0.22) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(122, 176, 255, 0.16) 1px, transparent 1px);
-    background-size: 46px 34px;
-    transform: perspective(300px) rotateX(58deg);
-    transform-origin: bottom center;
-    pointer-events: none;
+      radial-gradient(700px 240px at 100% 0%, rgba(93, 162, 255, 0.22), transparent 65%),
+      linear-gradient(120deg, #0a1b33 0%, #10294d 55%, #163a6b 100%);
+    box-shadow: 0 10px 28px -16px rgba(8, 25, 52, 0.55);
   }
 
   .analysis-hero-inner {
@@ -99,9 +81,9 @@
 
   .analysis-hero h1 {
     margin: 0;
-    font-size: clamp(1.9rem, 3.2vw, 2.7rem);
-    font-weight: 800;
-    letter-spacing: -0.04em;
+    font-size: clamp(1.6rem, 2.6vw, 2.15rem);
+    font-weight: 750;
+    letter-spacing: -0.03em;
   }
 
   .analysis-hero p {
@@ -142,11 +124,11 @@
     align-items: flex-end;
     gap: 12px;
     padding: 16px 20px;
-    margin-bottom: 24px;
+    margin-bottom: 26px;
     border: 1px solid var(--line);
-    border-radius: 16px;
+    border-radius: 14px;
     background: var(--surface);
-    box-shadow: 0 10px 22px -16px rgba(15, 23, 42, 0.5);
+    box-shadow: var(--shadow);
   }
 
   .analysis-filters .field {
@@ -191,81 +173,69 @@
 
   .kpi-deck {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 18px;
-    margin-bottom: 18px;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
   }
 
   .kpi {
     position: relative;
-    padding: 22px 24px 24px;
-    border-radius: 18px;
+    overflow: hidden;
+    padding: 20px 22px 20px 24px;
+    border-radius: 14px;
     border: 1px solid var(--line);
-    background: linear-gradient(170deg, #ffffff 0%, #f7faff 100%);
-    box-shadow:
-      0 1px 0 #fff inset,
-      0 16px 26px -20px rgba(15, 23, 42, 0.55),
-      0 34px 52px -38px rgba(15, 23, 42, 0.42);
-    transform: translateZ(0);
-    transition: transform 0.22s ease, box-shadow 0.22s ease;
+    background: var(--surface);
+    box-shadow: var(--shadow);
   }
 
-  .kpi:hover {
-    transform: translateY(-4px);
-    box-shadow:
-      0 1px 0 #fff inset,
-      0 24px 34px -22px rgba(15, 23, 42, 0.55),
-      0 48px 64px -40px rgba(15, 23, 42, 0.45);
-  }
-
-  .kpi::after {
+  /* the tile's accent: a slim rule down the left edge */
+  .kpi::before {
     content: "";
     position: absolute;
-    left: 24px; right: 24px; bottom: 0;
-    height: 3px;
-    border-radius: 3px 3px 0 0;
+    top: 0; bottom: 0; left: 0;
+    width: 4px;
     background: var(--accent, var(--s-transit));
   }
 
   .kpi-label {
     display: block;
     font-size: 0.7rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
+    font-weight: 700;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
-    color: var(--ink-3);
+    color: var(--ink-2);
   }
 
   .kpi-value {
-    margin-top: 12px;
-    font-size: 2.5rem;
-    font-weight: 800;
+    margin-top: 10px;
+    font-size: 2.1rem;
+    font-weight: 750;
     line-height: 1;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.03em;
     color: var(--ink);
+    font-variant-numeric: tabular-nums;
   }
 
   .kpi-value .unit {
     margin-left: 5px;
-    font-size: 0.95rem;
-    font-weight: 700;
+    font-size: 0.9rem;
+    font-weight: 600;
     color: var(--ink-3);
     letter-spacing: 0;
   }
 
   .kpi-note {
-    margin-top: 9px;
-    font-size: 0.82rem;
-    color: var(--ink-2);
+    margin: 8px 0 0;
+    font-size: 0.8rem;
+    color: var(--ink-3);
   }
 
   /* slim meter under the rate tiles */
   .kpi-meter {
-    height: 7px;
-    margin-top: 13px;
+    height: 6px;
+    margin-top: 12px;
     border-radius: 999px;
-    background: #eef2f8;
-    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12);
+    background: #eef2f7;
     overflow: hidden;
   }
 
@@ -273,38 +243,61 @@
     display: block;
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(180deg, rgba(255,255,255,0.4), rgba(0,0,0,0.05)), var(--accent, var(--s-transit));
+    background: var(--accent, var(--s-transit));
   }
 
-  /* compact counters */
+  /* network totals: one panel, split by hairlines */
   .counter-strip {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 14px;
     margin-bottom: 26px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    overflow: hidden;
   }
 
   .counter {
-    padding: 15px 17px;
-    border-radius: 14px;
-    border: 1px solid var(--line);
-    background: var(--surface);
-    box-shadow: 0 10px 18px -16px rgba(15, 23, 42, 0.55);
+    padding: 16px 20px;
+    box-shadow: -1px 0 0 var(--line);   /* divider that wraps cleanly on small screens */
   }
 
   .counter-value {
-    font-size: 1.5rem;
-    font-weight: 800;
-    letter-spacing: -0.03em;
+    font-size: 1.45rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
   }
 
   .counter-label {
     margin-top: 2px;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--ink-3);
+  }
+
+  /* ---------- section labels ---------- */
+
+  .section-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 6px 0 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  .section-label::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
   }
 
   /* ---------- cards & grid ---------- */
@@ -327,14 +320,11 @@
   .compliance > * { min-width: 0; }
 
   .card {
-    padding: 22px 24px 20px;
-    border-radius: 18px;
+    padding: 20px 22px;
+    border-radius: var(--radius);
     border: 1px solid var(--line);
     background: var(--surface);
-    box-shadow:
-      0 1px 0 #fff inset,
-      0 18px 30px -24px rgba(15, 23, 42, 0.5),
-      0 40px 60px -46px rgba(15, 23, 42, 0.38);
+    box-shadow: var(--shadow);
   }
 
   .card-head {
@@ -348,27 +338,33 @@
 
   .card h2 {
     margin: 0;
-    font-size: 1.02rem;
-    font-weight: 800;
-    letter-spacing: -0.015em;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
 
   .card-sub {
-    margin: 4px 0 20px;
-    font-size: 0.83rem;
+    margin: 4px 0 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.82rem;
     line-height: 1.5;
     color: var(--ink-3);
   }
 
   .card-total {
-    font-size: 0.78rem;
-    font-weight: 800;
-    color: var(--ink-3);
-    letter-spacing: 0.04em;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--ink-2);
+    letter-spacing: 0.03em;
     text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
   }
 
-  /* ---------- extruded column chart ---------- */
+  /* ---------- column chart ---------- */
 
   .col-chart {
     position: relative;
@@ -376,12 +372,12 @@
     align-items: flex-end;
     gap: 14px;
     height: 210px;
-    padding: 26px var(--depth) 0 0;
-    border-bottom: 1px solid var(--line);   /* solid hairline, never dashed */
+    padding: 26px 0 0;
+    border-bottom: 1px solid #cbd5e1;   /* solid baseline, never dashed */
   }
 
   .col-chart.grid-lines {
-    background-image: linear-gradient(var(--line) 1px, transparent 1px);
+    background-image: linear-gradient(#eef2f7 1px, transparent 1px);
     background-size: 100% 25%;
   }
 
@@ -391,42 +387,21 @@
     height: 100%;
     display: flex;
     align-items: flex-end;
+    justify-content: center;
     min-width: 0;
   }
 
   .col {
     position: relative;
     width: 100%;
+    max-width: 64px;
     min-height: 3px;
-    background: linear-gradient(180deg, rgba(255,255,255,0.26), rgba(0,0,0,0.07)), var(--c);
+    border-radius: 4px 4px 0 0;   /* rounded data-end, square on the baseline */
+    background: var(--c);
     transition: filter 0.18s ease;
   }
 
-  /* top face — skew shifts the upper edge right by exactly --depth */
-  .col i {
-    position: absolute;
-    top: calc(var(--depth) * -1);
-    left: 0;
-    width: 100%;
-    height: var(--depth);
-    background: var(--c);
-    filter: brightness(1.22);
-    transform: skewX(-45deg);
-    transform-origin: bottom left;
-  }
-
-  /* right face */
-  .col b {
-    position: absolute;
-    top: 0;
-    right: calc(var(--depth) * -1);
-    width: var(--depth);
-    height: 100%;
-    background: var(--c);
-    filter: brightness(0.7);
-    transform: skewY(-45deg);
-    transform-origin: left top;
-  }
+  .col i, .col b { display: none; }
 
   .col-slot:hover .col { filter: brightness(1.06); }
 
@@ -445,7 +420,7 @@
     position: absolute;
     left: 0;
     right: 0;
-    bottom: calc(100% + var(--depth) + 5px);
+    bottom: calc(100% + 5px);
     text-align: center;
     font-size: 0.78rem;
     font-weight: 800;
@@ -456,7 +431,7 @@
   .col-axis {
     display: flex;
     gap: 14px;
-    padding: 9px var(--depth) 0 0;
+    padding: 9px 0 0;
   }
 
   .col-axis span {
@@ -476,17 +451,16 @@
   .stack {
     display: flex;
     gap: 3px;
-    height: 46px;
+    height: 30px;
     margin-bottom: 18px;
-    border-radius: 10px;
+    border-radius: 8px;
     overflow: hidden;
-    background: #eef2f8;
-    box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.16);
+    background: #eef2f7;
   }
 
   .stack span {
     position: relative;
-    background: linear-gradient(180deg, rgba(255,255,255,0.3), rgba(0,0,0,0.08)), var(--c);
+    background: var(--c);
   }
 
   .legend {
@@ -505,9 +479,8 @@
   .legend-swatch {
     flex: none;
     width: 13px; height: 13px;
-    border-radius: 4px;
+    border-radius: 3px;
     background: var(--c);
-    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.28);
   }
 
   .legend-name { color: var(--ink-2); }
@@ -549,18 +522,16 @@
 
   .rank-track {
     grid-column: 1 / -1;
-    height: 13px;
+    height: 8px;
     border-radius: 999px;
-    background: #eef2f8;
-    box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.14);
+    background: #eef2f7;
   }
 
   .rank-fill {
     height: 100%;
     min-width: 5px;
     border-radius: 999px;   /* 4px+ rounded data-end, anchored to the baseline */
-    background: linear-gradient(180deg, rgba(255,255,255,0.36), rgba(0,0,0,0.06)), var(--c, var(--s-transit));
-    box-shadow: 0 3px 7px -2px rgba(42, 120, 214, 0.55);
+    background: var(--c, var(--s-transit));
   }
 
   .rank-meta {
@@ -624,7 +595,7 @@
 
   .compliance {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 16px;
   }
 
@@ -632,27 +603,25 @@
     display: flex;
     align-items: center;
     gap: 14px;
-    padding: 17px 19px;
-    border-radius: 14px;
+    padding: 15px 17px;
+    border-radius: 12px;
     border: 1px solid var(--line);
-    background: var(--surface);
-    box-shadow: 0 12px 20px -18px rgba(15, 23, 42, 0.6);
+    background: #fbfcfe;
   }
 
   .alert-icon {
     flex: none;
     display: grid;
     place-items: center;
-    width: 40px; height: 40px;
-    border-radius: 12px;
-    font-size: 1rem;
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    font-size: 0.92rem;
     font-weight: 800;
     color: #fff;
     background: var(--c);
-    box-shadow: 0 6px 12px -4px rgba(15, 23, 42, 0.4);
   }
 
-  .alert-value { font-size: 1.35rem; font-weight: 800; line-height: 1.1; }
+  .alert-value { font-size: 1.3rem; font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .alert-label { font-size: 0.8rem; color: var(--ink-2); }
 
   .empty-note {
@@ -667,14 +636,15 @@
     .col-chart, .col-axis { gap: 6px; }
     .analysis-scope { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
     .card { padding: 18px 16px 16px; }
+    .analysis-hero { padding: 22px 20px; }
+    .kpi-value { font-size: 1.85rem; }
     .analysis-filters select { min-width: 100%; }
     .analysis-filters .field { width: 100%; }
     .filter-note { margin-left: 0; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .kpi, .col { transition: none; }
-    .kpi:hover { transform: none; }
+    .col { transition: none; }
   }
 
   @media print {
@@ -686,9 +656,12 @@
 
   .analysis .analysis-country {
     --ad-gap: 20px;
-    margin-bottom: 20px;
+    --ad-radius: 16px;
+    margin-bottom: 26px;
     padding-bottom: 0;
   }
+
+  .analysis .analysis-country .ad-panel { border-color: var(--line); }
 </style>
 {% include "includes/dashboard_styles.html" %}
 
@@ -747,8 +720,17 @@
     </p>
   </form>
 
+  <!-- ===================== trucks by country ===================== -->
+
+  {# The dashboards' country bars and pie, scoped in .admin-dashboard so the shared styles apply. #}
+  <h2 class="section-label">Fleet by country</h2>
+  <div class="admin-dashboard analysis-country">
+    {% include "dashboard/_country_charts.html" %}
+  </div>
+
   <!-- ===================== headline ===================== -->
 
+  <h2 class="section-label">Performance</h2>
   <section class="kpi-deck" aria-label="Headline performance">
     <article class="kpi" style="--accent: var(--s-delivered);">
       <span class="kpi-label">Tonnage delivered</span>
@@ -791,14 +773,6 @@
       <div class="counter-label">Companies</div>
     </div>
     <div class="counter">
-      <div class="counter-value">{{ truck_count|intcomma }}</div>
-      <div class="counter-label">Trucks</div>
-    </div>
-    <div class="counter">
-      <div class="counter-value">{{ driver_count|intcomma }}</div>
-      <div class="counter-label">Drivers</div>
-    </div>
-    <div class="counter">
       <div class="counter-value">{{ transit_count|intcomma }}</div>
       <div class="counter-label">Transits</div>
     </div>
@@ -812,15 +786,9 @@
     </div>
   </section>
 
-  <!-- ===================== trucks by country ===================== -->
-
-  {# The dashboards' country bars and pie, scoped in .admin-dashboard so the shared styles apply. #}
-  <div class="admin-dashboard analysis-country">
-    {% include "dashboard/_country_charts.html" %}
-  </div>
-
   <!-- ===================== lifecycle + fleet ===================== -->
 
+  <h2 class="section-label">Operations</h2>
   <div class="analysis-grid grid-2">
 
     <section class="card">
@@ -828,7 +796,7 @@
         <h2>Transit lifecycle</h2>
         <span class="card-total">{{ transit_count|intcomma }} trips</span>
       </div>
-      <p class="card-sub">Where every trip currently sits. Bar height is the count; the extrusion depth is constant.</p>
+      <p class="card-sub">Where every trip currently sits. Bar height is the count.</p>
 
       <div class="col-chart grid-lines">
         {% for row in transit_status_rows %}
@@ -947,6 +915,7 @@
 
   <!-- ===================== trend ===================== -->
 
+  <h2 class="section-label">Monthly trend</h2>
   <div class="analysis-grid grid-2">
 
     <section class="card">
@@ -956,7 +925,7 @@
       </div>
       <p class="card-sub">Trips marked delivered, by month of arrival. Peak month labelled; hover any column for its value.</p>
 
-      <div class="col-chart grid-lines" style="--depth: 7px;">
+      <div class="col-chart grid-lines">
         {% for m in trend %}
           <div class="col-slot" title="{{ m.full_label }}: {{ m.count }} deliveries">
             {% if m.count %}
@@ -969,7 +938,7 @@
         {% endfor %}
       </div>
 
-      <div class="col-axis" style="--depth: 7px;">
+      <div class="col-axis">
         {% for m in trend %}<span>{{ m.label }}</span>{% endfor %}
       </div>
 
@@ -993,7 +962,7 @@
       </div>
       <p class="card-sub">Metric tonnes landed, by month of arrival — the same months on their own scale, never sharing an axis.</p>
 
-      <div class="col-chart grid-lines" style="--depth: 7px;">
+      <div class="col-chart grid-lines">
         {% for m in trend %}
           <div class="col-slot" title="{{ m.full_label }}: {{ m.tonnage|floatformat:'-2' }} MT">
             {% if m.tonnage_pct %}
@@ -1006,7 +975,7 @@
         {% endfor %}
       </div>
 
-      <div class="col-axis" style="--depth: 7px;">
+      <div class="col-axis">
         {% for m in trend %}<span>{{ m.label }}</span>{% endfor %}
       </div>
 
@@ -1026,6 +995,7 @@
 
   <!-- ===================== rankings ===================== -->
 
+  <h2 class="section-label">Rankings</h2>
   <div class="analysis-grid grid-2">
 
     <section class="card">
@@ -1093,47 +1063,10 @@
     </section>
   </div>
 
-  <div class="analysis-grid grid-3">
+  <!-- ===================== cargo + compliance ===================== -->
 
-    <section class="card">
-      <div class="card-head"><h2>Most active drivers</h2></div>
-      <p class="card-sub">Ranked by trips assigned.</p>
-
-      {% if driver_rows %}
-        <div class="rank">
-          {% for r in driver_rows %}
-            <div class="rank-row">
-              <span class="rank-name">{{ r.label }}</span>
-              <span class="rank-value">{{ r.trips }}</span>
-              <div class="rank-track"><div class="rank-fill" style="width: {{ r.bar_pct|unlocalize }}%;"></div></div>
-              <span class="rank-meta">{{ r.delivered }} delivered</span>
-            </div>
-          {% endfor %}
-        </div>
-      {% else %}
-        <p class="empty-note">No driver-assigned trips.</p>
-      {% endif %}
-    </section>
-
-    <section class="card">
-      <div class="card-head"><h2>Hardest-working trucks</h2></div>
-      <p class="card-sub">Ranked by trips run.</p>
-
-      {% if truck_rows %}
-        <div class="rank">
-          {% for r in truck_rows %}
-            <div class="rank-row">
-              <span class="rank-name mono">{{ r.label }}</span>
-              <span class="rank-value">{{ r.trips }}</span>
-              <div class="rank-track"><div class="rank-fill" style="width: {{ r.bar_pct|unlocalize }}%;"></div></div>
-              <span class="rank-meta">{{ r.tonnage|floatformat:"-2"|intcomma }} MT</span>
-            </div>
-          {% endfor %}
-        </div>
-      {% else %}
-        <p class="empty-note">No transits in this slice.</p>
-      {% endif %}
-    </section>
+  <h2 class="section-label">Cargo &amp; compliance</h2>
+  <div class="analysis-grid grid-2">
 
     <section class="card">
       <div class="card-head"><h2>Commodities moved</h2></div>
@@ -1154,48 +1087,46 @@
         <p class="empty-note">No waybills in this slice.</p>
       {% endif %}
     </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Compliance watch</h2></div>
+      <p class="card-sub">Paperwork that needs attention across companies, drivers and vehicles.</p>
+
+      <div class="compliance">
+        <div class="alert">
+          <span class="alert-icon" style="--c: var(--s-cancelled);">!</span>
+          <div>
+            <div class="alert-value">{{ docs_expired|intcomma }}</div>
+            <div class="alert-label">Documents expired</div>
+          </div>
+        </div>
+
+        <div class="alert">
+          <span class="alert-icon" style="--c: var(--s-pending);">⏳</span>
+          <div>
+            <div class="alert-value">{{ docs_expiring|intcomma }}</div>
+            <div class="alert-label">Expiring within 30 days</div>
+          </div>
+        </div>
+
+        <div class="alert">
+          <span class="alert-icon" style="--c: var(--s-cancelled);">✕</span>
+          <div>
+            <div class="alert-value">{{ expired_licences|intcomma }}</div>
+            <div class="alert-label">Driver licences expired</div>
+          </div>
+        </div>
+
+        <div class="alert">
+          <span class="alert-icon" style="--c: var(--s-transit);">MT</span>
+          <div>
+            <div class="alert-value">{{ moving_tonnage|floatformat:"-2"|intcomma }}</div>
+            <div class="alert-label">Tonnage currently in transit</div>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
-
-  <!-- ===================== compliance ===================== -->
-
-  <section class="card">
-    <div class="card-head"><h2>Compliance watch</h2></div>
-    <p class="card-sub">Paperwork that needs attention across companies, drivers and vehicles.</p>
-
-    <div class="compliance">
-      <div class="alert">
-        <span class="alert-icon" style="--c: var(--s-cancelled);">!</span>
-        <div>
-          <div class="alert-value">{{ docs_expired|intcomma }}</div>
-          <div class="alert-label">Documents expired</div>
-        </div>
-      </div>
-
-      <div class="alert">
-        <span class="alert-icon" style="--c: var(--s-pending);">⏳</span>
-        <div>
-          <div class="alert-value">{{ docs_expiring|intcomma }}</div>
-          <div class="alert-label">Expiring within 30 days</div>
-        </div>
-      </div>
-
-      <div class="alert">
-        <span class="alert-icon" style="--c: var(--s-cancelled);">✕</span>
-        <div>
-          <div class="alert-value">{{ expired_licences|intcomma }}</div>
-          <div class="alert-label">Driver licences expired</div>
-        </div>
-      </div>
-
-      <div class="alert">
-        <span class="alert-icon" style="--c: var(--s-transit);">MT</span>
-        <div>
-          <div class="alert-value">{{ moving_tonnage|floatformat:"-2"|intcomma }}</div>
-          <div class="alert-label">Tonnage currently in transit</div>
-        </div>
-      </div>
-    </div>
-  </section>
 
 </div>
 {% include "dashboard/_pie_script.html" %}

@@ -398,32 +398,6 @@ def build_analytics(company=None, period='all'):
         .order_by('-n')[:8]
     ], 'trips')
 
-    driver_rows = _ranked([
-        {
-            'label': r['driver__full_name'],
-            'trips': r['n'],
-            'delivered': r['delivered'],
-        }
-        for r in transits.filter(driver__isnull=False)
-        .values('driver__full_name')
-        .annotate(
-            n=Count('id'),
-            delivered=Count('id', filter=Q(status=Transit.Status.DELIVERED)),
-        )
-        .order_by('-n')[:8]
-    ], 'trips')
-
-    truck_rows = _ranked([
-        {
-            'label': r['truck__registration_number'],
-            'trips': r['n'],
-            'tonnage': _num(r['mt']),
-        }
-        for r in transits.values('truck__registration_number')
-        .annotate(n=Count('id'), mt=Sum('cargo_weight_tons'))
-        .order_by('-n')[:8]
-    ], 'trips')
-
     commodity_rows = _ranked([
         {
             'label': r['commodity'] or 'Unspecified',
@@ -497,8 +471,6 @@ def build_analytics(company=None, period='all'):
         'trend_total': sum(r['count'] for r in trend),
         'routes': routes,
         'company_rows': company_rows,
-        'driver_rows': driver_rows,
-        'truck_rows': truck_rows,
         'commodity_rows': commodity_rows,
 
         # compliance
