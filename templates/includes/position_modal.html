@@ -224,8 +224,10 @@ position_url: the save URL for truck 0, e.g. {% url 'trucks:company_location_upd
     if (list) {
       placeLabel.textContent = 'Truck position in ' + list.country;
       fillPlaces(list.places);
-      // A listed place is selected; any other saved text opens as "Other".
-      placeSelect.value = list.places.indexOf(current) !== -1 ? current : (current ? '__other__' : '');
+      // Always opens on "Select position": the current position is in the
+      // row, and the new one is picked from the list (or typed under Other).
+      placeSelect.value = '';
+      locationInput.value = '';
     }
     showTextBox();
     backdrop.classList.add('is-open');
@@ -258,6 +260,12 @@ position_url: the save URL for truck 0, e.g. {% url 'trucks:company_location_upd
     if (!activeBtn) return;
 
     locationInput.value = locationInput.value.trim();
+    if (list && !placeSelect.value) {
+      errorBox.textContent = 'Pick the truck position from the list.';
+      errorBox.style.display = 'block';
+      placeSelect.focus();
+      return;
+    }
     if (locationInput.required && !locationInput.value) {
       errorBox.textContent = list
         ? 'Type the truck position, or pick it from the list.'
