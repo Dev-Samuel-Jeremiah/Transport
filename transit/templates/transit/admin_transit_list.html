@@ -18,14 +18,54 @@
   </div>
 </div>
 
-<form method="get" class="field-group" style="max-width:260px;">
-  <select name="status" onchange="this.form.submit()">
-    <option value="">All statuses</option>
-    {% for value, label in status_choices %}
-      <option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>{{ label }}</option>
-    {% endfor %}
-  </select>
-</form>
+<style>
+  .transit-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+  .transit-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .transit-filters select { min-width: 190px; max-width: 280px; }
+  .transit-totals { display: flex; flex-wrap: wrap; gap: 10px; }
+  .transit-total {
+    display: flex; align-items: baseline; gap: 8px;
+    padding: 10px 16px; border: 1px solid var(--slate-200); border-radius: 12px; background: #fff;
+  }
+  .transit-total strong { font-size: 1.35rem; font-weight: 800; color: var(--slate-950); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .transit-total span { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--slate-500); white-space: nowrap; }
+  @media (max-width: 640px) {
+    .transit-filters, .transit-filters select, .transit-totals { width: 100%; max-width: none; }
+    .transit-total { flex: 1 1 0; }
+  }
+</style>
+
+<div class="transit-toolbar">
+  <form method="get" class="transit-filters">
+    <select name="status" onchange="this.form.submit()" aria-label="Filter by status">
+      <option value="">All statuses</option>
+      {% for value, label in status_choices %}
+        <option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="company" onchange="this.form.submit()" aria-label="Filter by company">
+      <option value="">All companies</option>
+      {% for pk, name in company_options %}
+        <option value="{{ pk }}" {% if request.GET.company == pk|stringformat:"s" %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+    <select name="position" onchange="this.form.submit()" aria-label="Filter by truck position">
+      <option value="">All truck positions</option>
+      {% for p in position_options %}
+        <option value="{{ p }}" {% if request.GET.position == p %}selected{% endif %}>{{ p }}</option>
+      {% endfor %}
+      {% if has_no_position %}
+        <option value="{{ no_position }}" {% if request.GET.position == no_position %}selected{% endif %}>No position yet</option>
+      {% endif %}
+    </select>
+    {% if filtering %}<a href="{% url 'transit:admin_list' %}" class="btn btn-outline btn-sm">Reset</a>{% endif %}
+  </form>
+
+  <div class="transit-totals" aria-label="Totals for the trips shown">
+    <div class="transit-total"><strong>{{ total_trucks }}</strong><span>Truck{{ total_trucks|pluralize }}</span></div>
+    <div class="transit-total"><strong>{{ total_mt|floatformat:"-2" }}</strong><span>Total MT</span></div>
+  </div>
+</div>
 
 <style>
   .page-header-actions { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -121,9 +161,9 @@
 
 {% if is_paginated %}
 <div class="mt-24">
-  {% if page_obj.has_previous %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.previous_page_number }}">← Prev</a>{% endif %}
+  {% if page_obj.has_previous %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.previous_page_number }}{% if filter_query %}&{{ filter_query }}{% endif %}">← Prev</a>{% endif %}
   <span class="text-muted" style="margin:0 8px;">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
-  {% if page_obj.has_next %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.next_page_number }}">Next →</a>{% endif %}
+  {% if page_obj.has_next %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.next_page_number }}{% if filter_query %}&{{ filter_query }}{% endif %}">Next →</a>{% endif %}
 </div>
 {% endif %}
 

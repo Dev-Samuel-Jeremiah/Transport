@@ -6,6 +6,9 @@ the user is looking at on screen — change a filter here and both follow.
 
 from django.db.models import Q
 
+# The Truck Position filter's value for trucks with no position yet.
+NO_POSITION = '__none__'
+
 
 def apply_transit_filters(qs, params):
     """Filters used by the transit register (company and admin)."""
@@ -20,6 +23,13 @@ def apply_transit_filters(qs, params):
     company = params.get('company')
     if company:
         qs = qs.filter(company_id=company)
+
+    # The Truck Position dropdown: an exact position, or trucks with none.
+    position = params.get('position')
+    if position == NO_POSITION:
+        qs = qs.filter(Q(truck__last_known_location='') | Q(truck__last_known_location__isnull=True))
+    elif position:
+        qs = qs.filter(truck__last_known_location=position)
 
     return qs
 

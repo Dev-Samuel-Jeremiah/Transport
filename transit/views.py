@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.db.models import F, OuterRef, Subquery, Sum
+from django.db.models import Count, F, OuterRef, Subquery, Sum
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -7,11 +7,12 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import DetailView, ListView, View
 
 from accounts.permissions import AdminRequiredMixin, CompanyRequiredMixin
+from companies.models import Company
 from trucks.forms import TruckLocationUpdateForm
 from trucks.models import Truck
 
 from .export import delivered_export_rows, spreadsheet_response, transit_export_rows
-from .filters import apply_delivered_filters, apply_transit_filters
+from .filters import NO_POSITION, apply_delivered_filters, apply_transit_filters
 from .forms import TransitInlineStatusForm, TransitStatusUpdateForm
 from .models import Transit
 from .services import backfill_transit_weights
@@ -276,15 +277,17 @@ def position_lists():
     }
 
 
+def admin_register_base():
+    """Every open trip across all companies, delivered trips left out:
+    those are on the Delivered page, awaiting confirmation or already in
+    the audit log."""
+    return Transit.objects.filter(is_archived=False).exclude(status=Transit.Status.DELIVERED)
+
+
 def admin_register_queryset(params):
-    """The admin Transits page across all companies, delivered trips left
-    out: those are on the Delivered page, awaiting confirmation or already
-    in the audit log. The page and its download both use this."""
-    qs = (
-        Transit.objects.filter(is_archived=False)
-        .exclude(status=Transit.Status.DELIVERED)
-        .select_related('company', 'truck', 'driver')
-    )
+    """The admin Transits page with its filters. The page and its download
+    both use this."""
+    qs = admin_register_base().select_related('company', 'truck', 'driver')
     return apply_transit_filters(qs, params)
 
 
@@ -315,6 +318,31 @@ class AdminTransitListView(AdminRequiredMixin, ListView):
         # The row's Update Status dropdown offers every status, Delivered
         # included, as on the company page.
         ctx['update_status_choices'] = Transit.Status.choices
+
+        # The Company and Truck Position dropdowns list what is on the
+        # register, so every choice finds at least one trip.
+        base = admin_register_base()
+        ctx['company_options'] = list(
+            Company.objects.filter(pk__in=base.values('company_id'))
+            .order_by('name').values_list('pk', 'name')
+        )
+        positions = set(base.values_list('truck__last_known_location', flat=True))
+        ctx['position_options'] = sorted((p for p in positions if p), key=str.casefold)
+        ctx['has_no_position'] = '' in positions or None in positions
+        ctx['no_position'] = NO_POSITION
+        ctx['filtering'] = any(self.request.GET.get(k) for k in ('status', 'company', 'position'))
+
+        # Totals for the rows the filters leave, across every page.
+        totals = self.object_list.aggregate(
+            trucks=Count('truck', distinct=True), mt=Sum('cargo_weight_tons'),
+        )
+        ctx['total_trucks'] = totals['trucks']
+        ctx['total_mt'] = totals['mt'] or 0
+
+        # Prev / Next keep the filters.
+        query = self.request.GET.copy()
+        query.pop('page', None)
+        ctx['filter_query'] = query.urlencode()
         return ctx
 
     def paginate_queryset(self, queryset, page_size):
