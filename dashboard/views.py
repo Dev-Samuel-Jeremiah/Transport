@@ -49,7 +49,11 @@ class AdminHomeView(AdminRequiredMixin, TemplateView):
         # trucks (18 on trip + 1 delivered -> 95% and 5%) and the rate can
         # never pass 100% as deliveries pile up.
         truck_count = Truck.objects.count()
-        trucks_on_trip = Truck.objects.filter(status=Truck.Status.ON_TRIP).count()
+        # A truck is on trip when its latest trip is In Transit, as Truck
+        # Tracking shows it, so these figures match the list they link to.
+        trucks_on_trip = (
+            with_trip_status(Truck.objects.all()).filter(trip_status=Transit.Status.IN_TRANSIT).count()
+        )
         delivered_count = Transit.objects.filter(status=Transit.Status.DELIVERED).count()
 
         # Trucks by the country set on the company Transits page.
