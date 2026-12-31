@@ -52,7 +52,7 @@
       <tr>
         <td><a class="mono" href="{% url 'transit:admin_detail' t.pk %}">{{ t.reference_code }}</a></td>
         <td><a href="{% url 'companies:detail' t.company.pk %}">{{ t.company.name }}</a></td>
-        <td>{{ t.origin }} → {{ t.destination }}</td>
+        <td>{{ t.origin|default:"—" }} → {{ t.destination|default:"—" }}</td>
         <td class="mono">{{ t.truck.registration_number }}</td>
         <td class="mono text-muted">{{ t.actual_arrival|date:"d M Y, H:i"|default:"—" }}</td>
         <td>{{ t.get_delivered_country_display|default:"—" }}</td>
@@ -96,7 +96,7 @@
       <tr>
         <td><a class="mono" href="{% url 'transit:admin_detail' t.pk %}">{{ t.reference_code }}</a></td>
         <td><a href="{% url 'companies:detail' t.company.pk %}">{{ t.company.name }}</a></td>
-        <td>{{ t.origin }} → {{ t.destination }}</td>
+        <td>{{ t.origin|default:"—" }} → {{ t.destination|default:"—" }}</td>
         <td class="mono">{{ t.truck.registration_number }}</td>
         <td><span class="badge badge-ok">{{ t.get_status_display }}</span></td>
         <td>{{ t.get_delivered_country_display|default:"—" }}</td>

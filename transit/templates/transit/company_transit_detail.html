@@ -329,7 +329,7 @@
     <div>
       <p class="page-eyebrow">Fleet Operations</p>
       <h1 class="page-title mono">{{ transit.reference_code }}</h1>
-      <p class="page-subtitle">{{ transit.origin }}<span class="arrow">→</span>{{ transit.destination }}</p>
+      <p class="page-subtitle">{{ transit.origin|default:"—" }}<span class="arrow">→</span>{{ transit.destination|default:"—" }}</p>
     </div>
 
     <div class="transit-detail-hero-side">

@@ -548,7 +548,7 @@
             </td>
 
             <td class="route-cell" data-label="Route">
-              {{ t.origin }}<span class="arrow">→</span>{{ t.destination }}
+              {{ t.origin|default:"—" }}<span class="arrow">→</span>{{ t.destination|default:"—" }}
             </td>
 
             <td class="mono vehicle-cell" data-label="Truck">

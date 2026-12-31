@@ -76,7 +76,7 @@
           </td>
           <td><a class="mono" href="{% url 'transit:admin_detail' t.pk %}">{{ t.reference_code }}</a></td>
           <td><a href="{% url 'companies:detail' t.company.pk %}">{{ t.company.name }}</a></td>
-          <td>{{ t.origin }} → {{ t.destination }}</td>
+          <td>{{ t.origin|default:"—" }} → {{ t.destination|default:"—" }}</td>
           <td class="mono">{{ t.truck.registration_number }}</td>
           <td><span class="badge {% if t.status == 'DELIVERED' %}badge-ok{% elif t.status == 'CANCELLED' %}badge-danger{% elif t.status == 'IN_TRANSIT' %}badge-info{% else %}badge-neutral{% endif %}">{{ t.get_status_display }}</span></td>
           <td>

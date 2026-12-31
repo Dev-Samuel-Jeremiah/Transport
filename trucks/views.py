@@ -14,6 +14,7 @@ from .forms import (
     TruckConsignmentUpdateForm, TruckDocumentForm, TruckForm, TruckLocationUpdateForm, TruckPhotoForm,
 )
 from transit.models import Transit
+from transit.sync import sync_trips
 
 from .models import Truck
 from .trip_status import label_trip_status as label_trips, with_trip_status
@@ -126,7 +127,9 @@ class AdminTruckListView(AdminRequiredMixin, ListView):
 
     def get_queryset(self):
         # Status is the status of the truck's latest trip, as the Transits
-        # page shows it, so an update there shows here straight away.
+        # page shows it, so an update there shows here straight away. Every
+        # truck has a trip (In Transit by default), started here if need be.
+        sync_trips(self.request.user)
         qs = with_trip_status(Truck.objects.select_related('company', 'assigned_driver'))
         q = self.request.GET.get('q')
         status = self.request.GET.get('status')
@@ -211,6 +214,7 @@ class CompanyTruckListView(CompanyRequiredMixin, ListView):
 
     def get_queryset(self):
         # Status shows the latest trip's status, as on the Transits page.
+        sync_trips(self.request.user, self.get_company())
         qs = with_trip_status(
             Truck.objects.filter(company=self.get_company()).select_related('assigned_driver')
         )

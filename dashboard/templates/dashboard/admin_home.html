@@ -265,9 +265,9 @@
                     <td><a class="ad-ref mono" href="{% url 'transit:admin_detail' t.pk %}">{{ t.reference_code }}</a></td>
                     <td>
                       <span class="ad-route">
-                        {{ t.origin }}
+                        {{ t.origin|default:"—" }}
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                        {{ t.destination }}
+                        {{ t.destination|default:"—" }}
                       </span>
                     </td>
                     <td class="ad-hide-sm ad-wrap">{{ t.company.name }}</td>

@@ -10,6 +10,7 @@ from trucks.models import Truck
 from trucks.trip_status import label_trip_status, with_trip_status
 from transit.models import Transit, TrackingUpdate
 from transit.services import backfill_transit_weights
+from transit.sync import sync_trips
 from waybills.models import Waybill
 from waybills.trip_status import attach_trip_status
 
@@ -39,6 +40,8 @@ class AdminHomeView(AdminRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
+        # Every truck has a trip (In Transit by default) before anything is counted.
+        sync_trips(self.request.user)
 
         active_transits = Transit.objects.filter(status=Transit.Status.IN_TRANSIT)
         tonnage_rows, tonnage_total, tonnage_waybills = tonnage_by_transporter()
@@ -89,6 +92,8 @@ class CompanyHomeView(CompanyRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         company = self.get_company()
+        # Every truck has a trip (In Transit by default) before anything is counted.
+        sync_trips(self.request.user, company)
 
         # This company's trucks by the country set on its Transits page.
         ctx.update(trucks_by_country(company.trucks.all()))

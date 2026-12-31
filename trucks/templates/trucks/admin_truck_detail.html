@@ -52,7 +52,7 @@
           {% for t in transits %}
             <tr>
               <td><a class="mono" href="{% url 'transit:admin_detail' t.pk %}">{{ t.reference_code }}</a></td>
-              <td>{{ t.origin }} → {{ t.destination }}</td>
+              <td>{{ t.origin|default:"—" }} → {{ t.destination|default:"—" }}</td>
               <td><span class="badge badge-info">{{ t.get_status_display }}</span></td>
             </tr>
           {% endfor %}

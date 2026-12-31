@@ -5,7 +5,7 @@
   <div>
     <p class="page-eyebrow"><a href="{% url 'companies:detail' transit.company.pk %}">{{ transit.company.name }}</a></p>
     <h1 class="page-title mono">{{ transit.reference_code }}</h1>
-    <p class="page-subtitle">{{ transit.origin }} → {{ transit.destination }}</p>
+    <p class="page-subtitle">{{ transit.origin|default:"—" }} → {{ transit.destination|default:"—" }}</p>
   </div>
   <span class="badge {% if transit.status == 'DELIVERED' %}badge-ok{% elif transit.status == 'CANCELLED' %}badge-danger{% elif transit.status == 'IN_TRANSIT' %}badge-info{% else %}badge-neutral{% endif %}" style="font-size:13px;padding:8px 16px;">{{ transit.get_status_display }}</span>
 </div>
