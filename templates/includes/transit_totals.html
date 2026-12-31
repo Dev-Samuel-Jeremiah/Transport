@@ -1,0 +1,22 @@
+{% comment %}
+Bold totals for the Transits pages: the trucks and the MT of the trips the
+filters leave, across every page. Needs total_trucks and total_mt from
+transit.views.register_totals. MT reads like 3,320.123MT.
+{% endcomment %}
+<style>
+  .transit-totals { display: flex; flex-wrap: wrap; gap: 10px; }
+  .transit-total {
+    display: flex; align-items: baseline; gap: 7px;
+    padding: 10px 16px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff;
+  }
+  .transit-total strong { font-size: 1.35rem; font-weight: 800; color: #0f172a; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
+  .transit-total span { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; white-space: nowrap; }
+  @media (max-width: 640px) {
+    .transit-totals { width: 100%; }
+    .transit-total { flex: 1 1 0; }
+  }
+</style>
+<div class="transit-totals" aria-label="Totals for the trips shown">
+  <div class="transit-total"><strong>{{ total_trucks }}</strong><span>Truck{{ total_trucks|pluralize }}</span></div>
+  <div class="transit-total"><strong>{{ total_mt|floatformat:"3g" }}MT</strong></div>
+</div>

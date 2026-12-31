@@ -498,15 +498,27 @@
         {% endfor %}
       </select>
 
+      <select name="position" onchange="this.form.submit()" aria-label="Filter by truck position">
+        <option value="">All truck positions</option>
+        {% for p in position_options %}
+          <option value="{{ p }}" {% if request.GET.position == p %}selected{% endif %}>{{ p }}</option>
+        {% endfor %}
+        {% if has_no_position %}
+          <option value="{{ no_position }}" {% if request.GET.position == no_position %}selected{% endif %}>No position yet</option>
+        {% endif %}
+      </select>
+
       <input type="text" name="location" placeholder="Filter by truck location…"
              value="{{ request.GET.location }}" aria-label="Filter by truck location">
 
       <button type="submit" class="btn btn-outline btn-sm">Filter</button>
 
-      {% if request.GET.status or request.GET.location %}
+      {% if request.GET.status or request.GET.location or request.GET.position %}
         <a href="{% url 'transit:company_list' %}" class="btn btn-outline btn-sm">Reset</a>
       {% endif %}
     </form>
+
+    {% include "includes/transit_totals.html" %}
   </section>
 
   <section class="company-transit-table-card">

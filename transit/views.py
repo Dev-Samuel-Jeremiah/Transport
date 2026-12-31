@@ -21,6 +21,24 @@ from .sync import sync_trips
 
 
 
+def position_filter_options(register):
+    """The Truck Position dropdown: the positions of the trucks on this
+    register, and whether any truck has none yet."""
+    positions = set(register.values_list('truck__last_known_location', flat=True))
+    options = sorted((p for p in positions if p), key=str.casefold)
+    return {
+        'position_options': options,
+        'has_no_position': '' in positions or None in positions,
+        'no_position': NO_POSITION,
+    }
+
+
+def register_totals(rows):
+    """Trucks and MT of the trips the filters leave, across every page."""
+    totals = rows.aggregate(trucks=Count('truck', distinct=True), mt=Sum('cargo_weight_tons'))
+    return {'total_trucks': totals['trucks'], 'total_mt': totals['mt'] or 0}
+
+
 def company_register_queryset(company, params):
     """The company's Transit page: one row per truck, delivered trips left out.
 
@@ -70,6 +88,9 @@ class CompanyTransitListView(CompanyRequiredMixin, ListView):
             choice for choice in Transit.Status.choices if choice[0] != Transit.Status.DELIVERED
         ]
         ctx['inline_status_form'] = TransitInlineStatusForm()
+        # Truck Position dropdown and the bold totals, as on the admin page.
+        ctx.update(position_filter_options(company_register_queryset(self.get_company(), {})))
+        ctx.update(register_totals(self.object_list))
         # Powers the "Edit" button on the Truck Position column — the same
         # quick position update used on the trucks page, without leaving
         # the transit register.
@@ -326,18 +347,10 @@ class AdminTransitListView(AdminRequiredMixin, ListView):
             Company.objects.filter(pk__in=base.values('company_id'))
             .order_by('name').values_list('pk', 'name')
         )
-        positions = set(base.values_list('truck__last_known_location', flat=True))
-        ctx['position_options'] = sorted((p for p in positions if p), key=str.casefold)
-        ctx['has_no_position'] = '' in positions or None in positions
-        ctx['no_position'] = NO_POSITION
+        ctx.update(position_filter_options(base))
         ctx['filtering'] = any(self.request.GET.get(k) for k in ('status', 'company', 'position'))
 
-        # Totals for the rows the filters leave, across every page.
-        totals = self.object_list.aggregate(
-            trucks=Count('truck', distinct=True), mt=Sum('cargo_weight_tons'),
-        )
-        ctx['total_trucks'] = totals['trucks']
-        ctx['total_mt'] = totals['mt'] or 0
+        ctx.update(register_totals(self.object_list))
 
         # Prev / Next keep the filters.
         query = self.request.GET.copy()
