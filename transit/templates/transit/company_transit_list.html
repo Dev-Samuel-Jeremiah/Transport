@@ -767,16 +767,10 @@
       <input type="hidden" name="status" id="position-modal-status">
       <input type="hidden" name="next"
              value="{% url 'transit:company_list' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">
-      {# Trucks in Nigeria pick a position from the list; "Other" opens the text box. #}
+      {# A truck in a country with a list (Nigeria, Cameroon) picks its position from it; "Other" opens the text box. #}
       <div class="field-group" id="position-modal-place-group" hidden>
-        <label for="position-modal-place">Truck position in Nigeria</label>
-        <select id="position-modal-place">
-          <option value="">Select position</option>
-          {% for place in nigeria_positions %}
-            <option value="{{ place }}">{{ place }}</option>
-          {% endfor %}
-          <option value="__other__">Other</option>
-        </select>
+        <label for="position-modal-place" id="position-modal-place-label">Truck position</label>
+        <select id="position-modal-place"></select>
       </div>
       <div class="field-group" id="position-modal-text-group">
         <label for="position-modal-location" id="position-modal-text-label">{{ location_update_form.last_known_location.label }}</label>
@@ -790,6 +784,7 @@
   </div>
 </div>
 
+{{ position_lists|json_script:"position-lists" }}
 <script>
 (function () {
   var backdrop = document.getElementById('position-modal-backdrop');
@@ -805,16 +800,32 @@
   var placeSelect = document.getElementById('position-modal-place');
   var textGroup = document.getElementById('position-modal-text-group');
   var textLabel = document.getElementById('position-modal-text-label');
+  var placeLabel = document.getElementById('position-modal-place-label');
   var textLabelDefault = textLabel.textContent;
+  var positionLists = JSON.parse(document.getElementById('position-lists').textContent);
   var activeBtn = null; // the row's "Edit" button that opened the modal
-  var inNigeria = false;
+  var list = null;      // the open truck's country list, if its country has one
 
-  // In Nigeria the list sets the position; "Other" shows the text box to type it.
+  function option(value, text) {
+    var o = document.createElement('option');
+    o.value = value;
+    o.textContent = text;  // place names go in as text, never HTML
+    return o;
+  }
+
+  // Fill the dropdown with the country's places, then "Other".
+  function fillPlaces(places) {
+    placeSelect.replaceChildren(option('', 'Select position'));
+    places.forEach(function (p) { placeSelect.appendChild(option(p, p)); });
+    placeSelect.appendChild(option('__other__', 'Other'));
+  }
+
+  // With a list, it sets the position and "Other" shows the text box to type it.
   function showTextBox() {
     var other = placeSelect.value === '__other__';
-    textGroup.hidden = inNigeria && !other;
-    locationInput.required = !inNigeria || other;
-    textLabel.textContent = inNigeria ? 'Specify the truck position in Nigeria' : textLabelDefault;
+    textGroup.hidden = !!list && !other;
+    locationInput.required = !list || other;
+    textLabel.textContent = list ? 'Specify the truck position in ' + list.country : textLabelDefault;
   }
 
   placeSelect.addEventListener('change', function () {
@@ -841,19 +852,18 @@
     plateLabel.textContent = btn.getAttribute('data-truck-plate');
     errorBox.style.display = 'none';
 
-    inNigeria = btn.getAttribute('data-truck-country') === 'NG';
-    placeGroup.hidden = !inNigeria;
-    placeSelect.required = inNigeria;
-    if (inNigeria) {
-      var listed = Array.prototype.some.call(placeSelect.options, function (o) {
-        return o.value === current && o.value !== '' && o.value !== '__other__';
-      });
-      // A listed town is selected; any other saved text opens as "Other".
-      placeSelect.value = listed ? current : (current ? '__other__' : '');
+    list = positionLists[btn.getAttribute('data-truck-country')] || null;
+    placeGroup.hidden = !list;
+    placeSelect.required = !!list;
+    if (list) {
+      placeLabel.textContent = 'Truck position in ' + list.country;
+      fillPlaces(list.places);
+      // A listed place is selected; any other saved text opens as "Other".
+      placeSelect.value = list.places.indexOf(current) !== -1 ? current : (current ? '__other__' : '');
     }
     showTextBox();
     backdrop.classList.add('is-open');
-    (inNigeria ? placeSelect : locationInput).focus();
+    (list ? placeSelect : locationInput).focus();
   }
 
   function closeModal() {
@@ -878,7 +888,7 @@
 
     locationInput.value = locationInput.value.trim();
     if (locationInput.required && !locationInput.value) {
-      errorBox.textContent = inNigeria
+      errorBox.textContent = list
         ? 'Type the truck position, or pick it from the list.'
         : 'Enter the truck position.';
       errorBox.style.display = 'block';

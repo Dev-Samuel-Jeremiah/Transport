@@ -228,7 +228,11 @@ class CompanyTransitListView(CompanyRequiredMixin, ListView):
         ctx = super().get_context_data(**kwargs)
         ctx['status_choices'] = Transit.Status.choices
         ctx['country_choices'] = Truck.Country.choices
-        ctx['nigeria_positions'] = Truck.NIGERIA_POSITIONS
+        # Position lists for the Edit window, by country code.
+        ctx['position_lists'] = {
+            code: {'country': Truck.Country(code).label, 'places': list(places)}
+            for code, places in Truck.POSITIONS.items()
+        }
         ctx['filter_status_choices'] = [
             choice for choice in Transit.Status.choices if choice[0] != Transit.Status.DELIVERED
         ]

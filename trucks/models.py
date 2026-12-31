@@ -18,12 +18,22 @@ class Truck(models.Model):
         CAMEROON = 'CM', 'Cameroon'
         CHAD = 'TD', 'Chad'
 
-    # Positions offered when a truck in Nigeria is updated from the company
-    # Transits page, in route order; "Other" lets the company type its own.
+    # Positions offered when a truck is updated from the company Transits
+    # page, per country and in route order; "Other" lets the company type its
+    # own. A country with no list (Chad) gets a plain text box.
     NIGERIA_POSITIONS = (
         'In Zaria', 'In Kano', 'In Potiskum', 'In Damaturu', 'In Benisheik',
         'In Maiduguri', 'In Bama', 'In Darul Damal', 'In Banki',
     )
+    CAMEROON_POSITIONS = (
+        'In Amchide (Cameroon)', 'In Limani (Cameroon)', 'In Kurguie (Cameroon)',
+        'In Makinguilei (Cameroon)', 'In Maroua (Cameroon)', 'In Kaele (Cameroon)',
+        'In Yagua (Cameroon)',
+    )
+    POSITIONS = {
+        Country.NIGERIA: NIGERIA_POSITIONS,
+        Country.CAMEROON: CAMEROON_POSITIONS,
+    }
 
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='trucks')
     registration_number = models.CharField(max_length=40, unique=True)
