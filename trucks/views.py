@@ -85,7 +85,7 @@ class AdminTruckPositionView(AdminRequiredMixin, View):
 
     def post(self, request, pk):
         truck = get_object_or_404(Truck, pk=pk)
-        position = request.POST.get('last_known_location', '').strip()
+        position = truck.tag_position(request.POST.get('last_known_location', ''))
         limit = Truck._meta.get_field('last_known_location').max_length
         background = request.headers.get('x-requested-with') == 'XMLHttpRequest'
 

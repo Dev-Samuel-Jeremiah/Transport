@@ -189,7 +189,9 @@ position_url: the save URL for truck 0, e.g. {% url 'trucks:company_location_upd
     var other = placeSelect.value === '__other__';
     textGroup.hidden = !!list && !other;
     locationInput.required = !list || other;
-    textLabel.textContent = list ? 'Specify the truck position in ' + list.country : textLabelDefault;
+    textLabel.textContent = list
+      ? 'Specify the truck position in ' + list.country + (list.tag ? ' — "' + list.tag + '" is added' : '')
+      : textLabelDefault;
   }
 
   placeSelect.addEventListener('change', function () {
@@ -228,6 +230,11 @@ position_url: the save URL for truck 0, e.g. {% url 'trucks:company_location_upd
     showTextBox();
     backdrop.classList.add('is-open');
     (list ? placeSelect : locationInput).focus();
+  }
+
+  function tagged(text) {
+    if (!text || !list || !list.tag) return text;
+    return text.toLowerCase().slice(-list.tag.length) === list.tag.toLowerCase() ? text : text + ' ' + list.tag;
   }
 
   function closeModal() {
@@ -277,7 +284,8 @@ position_url: the save URL for truck 0, e.g. {% url 'trucks:company_location_upd
         if (!response.ok && response.status !== 0) {
           throw new Error('Save failed');
         }
-        var newLocation = locationInput.value;
+        // As saved: a Nigerian truck's position ends with "(Nigeria)".
+        var newLocation = tagged(locationInput.value);
         var row = activeBtn.closest('tr');
         var textEl = row ? row.querySelector('.position-text') : null;
         if (textEl) {

@@ -75,3 +75,11 @@ class TruckLocationUpdateForm(forms.ModelForm):
                 'placeholder': "e.g. 'Lagos-Ibadan Expressway, KM 25'"
             }),
         }
+
+    def clean_last_known_location(self):
+        # A Nigerian truck's position ends with "(Nigeria)".
+        position = self.instance.tag_position(self.cleaned_data.get('last_known_location'))
+        limit = Truck._meta.get_field('last_known_location').max_length
+        if len(position) > limit:
+            raise forms.ValidationError(f"Keep the position under {limit} characters.")
+        return position

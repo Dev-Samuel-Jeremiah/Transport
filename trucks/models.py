@@ -22,8 +22,9 @@ class Truck(models.Model):
     # page, per country and in route order; "Other" lets the company type its
     # own. A truck with no country set gets a plain text box.
     NIGERIA_POSITIONS = (
-        'In Zaria', 'In Kano', 'In Potiskum', 'In Damaturu', 'In Benisheik',
-        'In Maiduguri', 'In Bama', 'In Darul Damal', 'In Banki',
+        'In Zaria (Nigeria)', 'In Kano (Nigeria)', 'In Potiskum (Nigeria)',
+        'In Damaturu (Nigeria)', 'In Benisheik (Nigeria)', 'In Maiduguri (Nigeria)',
+        'In Bama (Nigeria)', 'In Darul Damal (Nigeria)', 'In Banki (Nigeria)',
     )
     CAMEROON_POSITIONS = (
         'In Amchide (Cameroon)', 'In Limani (Cameroon)', 'In Kurguie (Cameroon)',
@@ -38,6 +39,10 @@ class Truck(models.Model):
         Country.NIGERIA: NIGERIA_POSITIONS,
         Country.CAMEROON: CAMEROON_POSITIONS,
         Country.CHAD: CHAD_POSITIONS,
+    }
+    # Added after a position typed under "Other" for a truck in that country.
+    POSITION_TAGS = {
+        Country.NIGERIA: '(Nigeria)',
     }
 
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='trucks')
@@ -89,6 +94,15 @@ class Truck(models.Model):
 
     class Meta:
         ordering = ['registration_number']
+
+    def tag_position(self, text):
+        """The position as saved: a Nigerian truck's position ends with
+        "(Nigeria)", added here unless it is there already."""
+        text = (text or '').strip()
+        tag = self.POSITION_TAGS.get(self.current_country)
+        if text and tag and not text.casefold().endswith(tag.casefold()):
+            text = f'{text} {tag}'
+        return text
 
     def __str__(self):
         return f"{self.registration_number} ({self.company.name})"

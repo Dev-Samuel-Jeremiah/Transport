@@ -293,7 +293,12 @@ def position_lists():
     """The truck position lists for the Edit window on the Transits pages,
     by country code."""
     return {
-        code: {'country': Truck.Country(code).label, 'places': list(places)}
+        code: {
+            'country': Truck.Country(code).label,
+            'places': list(places),
+            # Added after a position typed under "Other" (Nigeria only).
+            'tag': Truck.POSITION_TAGS.get(code, ''),
+        }
         for code, places in Truck.POSITIONS.items()
     }
 
