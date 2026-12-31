@@ -1,14 +1,16 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect
+from django.utils import timezone
 from django.views.generic import CreateView, DetailView, ListView, View
 
 from accounts.permissions import AdminRequiredMixin, CompanyRequiredMixin
 from companies.models import Company
 
 from . import import_export as ie
+from .dates import days_since_departure
 from .forms import LTIForm
 from .models import LTI, Waybill
-from .trip_status import attach_trip_status, filter_by_trip_status
+from .trip_status import FINISHED, attach_trip_status, filter_by_trip_status
 from transit.models import Transit
 
 
@@ -211,6 +213,13 @@ class AdminWaybillListView(AdminRequiredMixin, ListView):
         ctx.update(_waybill_filter_context(LTI.objects.all(), Waybill.objects.all()))
         ctx['companies'] = Company.objects.all()
         ctx['waybills'] = ctx['object_list'] = attach_trip_status(ctx['waybills'])
+        today = timezone.localdate()
+        for w in ctx['waybills']:
+            # Counted from the departure date to today while the trip is
+            # still open; a delivered or cancelled waybill shows none.
+            w.days_in_transit = (
+                None if w.trip_status in FINISHED else days_since_departure(w.date, today)
+            )
         return ctx
 
 

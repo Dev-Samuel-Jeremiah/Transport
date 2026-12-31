@@ -242,6 +242,13 @@
     white-space: nowrap;
   }
 
+  .days-cell {
+    color: #0f172a;
+    font-weight: 750;
+    text-align: right;
+    white-space: nowrap;
+  }
+
   .weight-cell {
     color: #0f172a;
     font-weight: 750;
@@ -592,6 +599,7 @@
               <th>Commodity</th>
               <th style="text-align: right;">MT</th>
               <th>Status</th>
+              <th style="text-align: right;">Days In Transit</th>
             </tr>
           </thead>
 
@@ -645,11 +653,15 @@
               <td>
                 {% include "waybills/_status_badge.html" %}
               </td>
+
+              <td class="days-cell">
+                {% if w.days_in_transit is None %}<span class="text-muted">—</span>{% else %}{{ w.days_in_transit }} day{{ w.days_in_transit|pluralize }}{% endif %}
+              </td>
             </tr>
 
             {% empty %}
             <tr>
-              <td colspan="11">
+              <td colspan="12">
                 <div class="empty-state">
                   <div class="empty-state-icon">🚚</div>
                   <h3>No waybills found</h3>

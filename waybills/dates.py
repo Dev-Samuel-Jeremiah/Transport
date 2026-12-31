@@ -77,3 +77,12 @@ def normalize_waybill_date(value):
     if value is None:
         return ''
     return _TRAILING_TIME.sub('', str(value).strip())
+
+
+def days_since_departure(value, today):
+    """Whole days from the departure date in `value` to `today` (0 for a
+    date in the future), or None when the date cannot be read."""
+    date = parse_waybill_date(value)
+    if date is None:
+        return None
+    return max((today - date).days, 0)
