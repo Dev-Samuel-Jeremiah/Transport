@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.db.models import OuterRef, ProtectedError, Subquery
+from django.db.models import ProtectedError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
@@ -16,23 +16,12 @@ from .forms import (
 from transit.models import Transit
 
 from .models import Truck
-
-
-TRIP_STATUS_LABELS = dict(Transit.Status.choices)
-
-
-def with_trip_status(trucks):
-    """Annotate each truck with `trip_status`: the status of its latest trip,
-    as the Transits page shows it (None if it has never run one)."""
-    latest_trip = Transit.objects.filter(truck=OuterRef('pk')).order_by('-created_at', '-pk')
-    return trucks.annotate(trip_status=Subquery(latest_trip.values('status')[:1]))
+from .trip_status import label_trip_status as label_trips, with_trip_status
 
 
 def label_trip_status(ctx):
     """Fix the page's trucks as a list and give each its `trip_status_label`."""
-    ctx['trucks'] = ctx['object_list'] = list(ctx['trucks'])
-    for truck in ctx['trucks']:
-        truck.trip_status_label = TRIP_STATUS_LABELS.get(truck.trip_status, '')
+    ctx['trucks'] = ctx['object_list'] = label_trips(ctx['trucks'])
 
 
 def _update_truck_photo(request, truck):

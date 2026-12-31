@@ -219,9 +219,9 @@
                     {% if truck.assigned_driver %}{{ truck.assigned_driver.full_name }} · {% endif %}{{ truck.last_known_location|default:"No location yet" }}
                   </span>
                 </div>
-                <span class="badge {% if truck.status == 'AVAILABLE' %}badge-ok{% elif truck.status == 'ON_TRIP' %}badge-info{% elif truck.status == 'MAINTENANCE' %}badge-warn{% else %}badge-neutral{% endif %}">
-                  {{ truck.get_status_display }}
-                </span>
+                {# The latest trip's status, worded and coloured as on the Transits page. #}
+                {% if not truck.trip_status %}<span class="badge badge-neutral">No trip</span>
+                {% else %}<span class="badge {% if truck.trip_status == 'DELIVERED' %}badge-ok{% elif truck.trip_status == 'CANCELLED' %}badge-danger{% elif truck.trip_status == 'IN_TRANSIT' %}badge-info{% else %}badge-neutral{% endif %}">{{ truck.trip_status_label }}</span>{% endif %}
               </li>
             {% endfor %}
           </ul>

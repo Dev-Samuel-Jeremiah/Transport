@@ -7,6 +7,7 @@ from accounts.permissions import AdminRequiredMixin, CompanyRequiredMixin
 from companies.models import Company
 from drivers.models import Driver
 from trucks.models import Truck
+from trucks.trip_status import label_trip_status, with_trip_status
 from transit.models import Transit, TrackingUpdate
 from transit.services import backfill_transit_weights
 from waybills.models import Waybill
@@ -110,7 +111,10 @@ class CompanyHomeView(CompanyRequiredMixin, TemplateView):
                 actual_arrival__month=timezone.localdate().month,
             ).count(),
             'recent_transits': company.transits.select_related('truck', 'driver')[:8],
-            'trucks': company.trucks.select_related('assigned_driver')[:8],
+            # Each truck's latest trip status, as on the Transits page.
+            'trucks': label_trip_status(
+                with_trip_status(company.trucks.select_related('assigned_driver'))[:8]
+            ),
             'recent_waybills': attach_trip_status(
                 Waybill.objects.filter(lti__company=company).select_related('lti', 'truck', 'driver')[:8]
             ),
