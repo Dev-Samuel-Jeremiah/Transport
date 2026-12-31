@@ -79,7 +79,7 @@ class CompanyWaybillListView(CompanyRequiredMixin, ListView):
         ctx = super().get_context_data(**kwargs)
         base_qs = Waybill.objects.filter(lti__company=self.get_company())
         ctx.update(_waybill_filter_context(self.get_company().ltis.all(), base_qs))
-        ctx['waybills'] = ctx['object_list'] = attach_trip_status(ctx['waybills'])
+        ctx['waybills'] = ctx['object_list'] = _with_days_in_transit(attach_trip_status(ctx['waybills']))
         return ctx
 
 
@@ -212,14 +212,7 @@ class AdminWaybillListView(AdminRequiredMixin, ListView):
         ctx = super().get_context_data(**kwargs)
         ctx.update(_waybill_filter_context(LTI.objects.all(), Waybill.objects.all()))
         ctx['companies'] = Company.objects.all()
-        ctx['waybills'] = ctx['object_list'] = attach_trip_status(ctx['waybills'])
-        today = timezone.localdate()
-        for w in ctx['waybills']:
-            # Counted from the departure date to today while the trip is
-            # still open; a delivered or cancelled waybill shows none.
-            w.days_in_transit = (
-                None if w.trip_status in FINISHED else days_since_departure(w.date, today)
-            )
+        ctx['waybills'] = ctx['object_list'] = _with_days_in_transit(attach_trip_status(ctx['waybills']))
         return ctx
 
 
@@ -341,6 +334,18 @@ class AdminTransitImportView(AdminRequiredMixin, View):
 
 
 # ---------- Shared filter helpers ----------
+
+def _with_days_in_transit(waybills):
+    """Give each waybill (already through attach_trip_status) `days_in_transit`:
+    days from its departure date to today while the trip is still open; None
+    for a delivered or cancelled waybill, or a date that cannot be read."""
+    today = timezone.localdate()
+    for w in waybills:
+        w.days_in_transit = (
+            None if w.trip_status in FINISHED else days_since_departure(w.date, today)
+        )
+    return waybills
+
 
 def _apply_waybill_filters(qs, params, company_scoped):
     if not company_scoped:
