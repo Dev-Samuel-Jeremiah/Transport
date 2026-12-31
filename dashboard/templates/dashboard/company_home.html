@@ -16,17 +16,6 @@
       <h1 class="ad-title">{{ company.name }}</h1>
       <p class="ad-subtitle">Your fleet, shipments and waybills at a glance.</p>
     </div>
-
-    <div class="ad-actions">
-      <a href="{% url 'waybills:company_waybill_list' %}" class="btn btn-outline">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v5h5M9 13h6M9 17h6"/></svg>
-        Waybills
-      </a>
-      <a href="{% url 'trucks:company_create' %}" class="btn btn-primary">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-        Add Truck
-      </a>
-    </div>
   </header>
 
   {# ── KPI row ────────────────────────────────────────────── #}
