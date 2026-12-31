@@ -18,6 +18,23 @@ from transit.models import Transit
 from .models import Truck
 
 
+TRIP_STATUS_LABELS = dict(Transit.Status.choices)
+
+
+def with_trip_status(trucks):
+    """Annotate each truck with `trip_status`: the status of its latest trip,
+    as the Transits page shows it (None if it has never run one)."""
+    latest_trip = Transit.objects.filter(truck=OuterRef('pk')).order_by('-created_at', '-pk')
+    return trucks.annotate(trip_status=Subquery(latest_trip.values('status')[:1]))
+
+
+def label_trip_status(ctx):
+    """Fix the page's trucks as a list and give each its `trip_status_label`."""
+    ctx['trucks'] = ctx['object_list'] = list(ctx['trucks'])
+    for truck in ctx['trucks']:
+        truck.trip_status_label = TRIP_STATUS_LABELS.get(truck.trip_status, '')
+
+
 def _update_truck_photo(request, truck):
     """Shared by the admin and company Photo cards: upload/replace the photo,
     or remove it when the form posts action=remove. The replaced file is
@@ -121,10 +138,7 @@ class AdminTruckListView(AdminRequiredMixin, ListView):
     def get_queryset(self):
         # Status is the status of the truck's latest trip, as the Transits
         # page shows it, so an update there shows here straight away.
-        latest_trip = Transit.objects.filter(truck=OuterRef('pk')).order_by('-created_at', '-pk')
-        qs = Truck.objects.select_related('company', 'assigned_driver').annotate(
-            trip_status=Subquery(latest_trip.values('status')[:1]),
-        )
+        qs = with_trip_status(Truck.objects.select_related('company', 'assigned_driver'))
         q = self.request.GET.get('q')
         status = self.request.GET.get('status')
         location = self.request.GET.get('location')
@@ -141,10 +155,7 @@ class AdminTruckListView(AdminRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx['status_choices'] = Transit.Status.choices + [(self.NO_TRIP, 'No trip')]
-        labels = dict(Transit.Status.choices)
-        ctx['trucks'] = ctx['object_list'] = list(ctx['trucks'])
-        for truck in ctx['trucks']:
-            truck.trip_status_label = labels.get(truck.trip_status, '')
+        label_trip_status(ctx)
         return ctx
 
 
@@ -210,7 +221,10 @@ class CompanyTruckListView(CompanyRequiredMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
-        qs = Truck.objects.filter(company=self.get_company()).select_related('assigned_driver')
+        # Status shows the latest trip's status, as on the Transits page.
+        qs = with_trip_status(
+            Truck.objects.filter(company=self.get_company()).select_related('assigned_driver')
+        )
         location = self.request.GET.get('location')
         if location:
             qs = qs.filter(last_known_location__icontains=location)
@@ -221,6 +235,7 @@ class CompanyTruckListView(CompanyRequiredMixin, ListView):
         ctx['location_update_form'] = TruckLocationUpdateForm()
         # The whole fleet by country; the location filter only narrows the table.
         ctx.update(trucks_by_country(Truck.objects.filter(company=self.get_company())))
+        label_trip_status(ctx)
         return ctx
 
 

@@ -136,10 +136,9 @@
           <td class="text-muted">{{ t.destination|default:"—" }}</td>
           <td>{{ t.assigned_driver.full_name|default:"—" }}</td>
           <td>
-            {% if t.status == 'AVAILABLE' %}<span class="badge badge-ok">Available</span>
-            {% elif t.status == 'ON_TRIP' %}<span class="badge badge-info">On Trip</span>
-            {% elif t.status == 'MAINTENANCE' %}<span class="badge badge-warn">Maintenance</span>
-            {% else %}<span class="badge badge-neutral">Inactive</span>{% endif %}
+            {# The latest trip's status, worded and coloured as on the Transits page. #}
+            {% if not t.trip_status %}<span class="badge badge-neutral">No trip</span>
+            {% else %}<span class="badge {% if t.trip_status == 'DELIVERED' %}badge-ok{% elif t.trip_status == 'CANCELLED' %}badge-danger{% elif t.trip_status == 'IN_TRANSIT' %}badge-info{% else %}badge-neutral{% endif %}">{{ t.trip_status_label }}</span>{% endif %}
           </td>
           <td class="text-muted">{{ t.commodities|default:"—" }}</td>
           <td>{{ t.get_current_country_display|default:"—" }}</td>
