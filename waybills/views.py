@@ -276,6 +276,12 @@ class AdminWaybillBulkDeleteView(AdminRequiredMixin, View):
         return redirect('waybills:admin_waybill_list')
 
 
+def _back_to_import_box():
+    """The import box lives on the Control Room: go back there after an
+    upload, at the top, where the import messages show."""
+    return redirect('accounts:control_room')
+
+
 class AdminTransitImportView(AdminRequiredMixin, View):
     """
     Bulk-import waybills straight from a raw transit tracking sheet
@@ -292,14 +298,14 @@ class AdminTransitImportView(AdminRequiredMixin, View):
         upload = request.FILES.get('file')
         if not upload:
             messages.error(request, "Please choose a .csv or .xlsx file to upload.")
-            return redirect('waybills:admin_waybill_list')
+            return _back_to_import_box()
         try:
             created, skipped, errors, lti_summary, unmatched_transporters = ie.import_transit_sheet(
                 upload, request.user
             )
         except ie.ImportError_ as exc:
             messages.error(request, str(exc))
-            return redirect('waybills:admin_waybill_list')
+            return _back_to_import_box()
 
         if created:
             batch_count = len(lti_summary)
@@ -322,7 +328,7 @@ class AdminTransitImportView(AdminRequiredMixin, View):
             )
         if errors:
             messages.warning(request, f"Skipped {len(errors)} other row(s). " + " ".join(errors[:5]))
-        return redirect('waybills:admin_waybill_list')
+        return _back_to_import_box()
 
 
 # ---------- Shared filter helpers ----------

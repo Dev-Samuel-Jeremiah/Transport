@@ -351,6 +351,97 @@
       min-width: 0;
     }
   }
+
+  /* Import Transit Tracking Sheet (moved here from the Waybill Register) */
+  .admin-transit-import-card {
+    padding: 20px;
+    margin-bottom: 24px;
+    border: 1px solid #dbeafe;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #f8fbff 0%, #eff6ff 100%);
+  }
+
+  .admin-transit-import-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .admin-transit-import-icon {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 12px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    font-size: 1.15rem;
+  }
+
+  .admin-transit-import-heading h2 {
+    margin: 0;
+    color: #0f172a;
+    font-size: 0.98rem;
+    font-weight: 800;
+  }
+
+  .admin-transit-import-heading p {
+    margin: 4px 0 0;
+    color: #64748b;
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+
+  .admin-transit-import-form {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .admin-transit-import-form input[type="file"] {
+    box-sizing: border-box;
+    min-height: 42px;
+    max-width: 380px;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #475569;
+    font-size: 0.84rem;
+  }
+
+  .admin-transit-import-form input[type="file"]::file-selector-button {
+    margin-right: 10px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .admin-transit-import-help {
+    max-width: 1050px;
+    margin: 14px 0 0;
+    color: #64748b;
+    font-size: 0.79rem;
+    line-height: 1.6;
+  }
+
+  .admin-transit-import-help strong {
+    color: #334155;
+  }
+
+  @media (max-width: 600px) {
+    .admin-transit-import-card { padding: 18px; }
+    .admin-transit-import-form { align-items: stretch; flex-direction: column; }
+    .admin-transit-import-form input[type="file"],
+    .admin-transit-import-form .btn { width: 100%; max-width: none; }
+  }
 </style>
 
 <div class="cr-hero">
@@ -363,6 +454,7 @@
 
 <nav class="cr-jump">
   <a href="#overview">Overview</a>
+  <a href="#import">Import</a>
   <a href="#people">People &amp; Access</a>
   <a href="#register">Register</a>
   <a href="#shortcuts">Shortcuts</a>
@@ -384,6 +476,44 @@
     <div class="cr-stat"><div class="cr-stat-label">Active Transits</div><div class="cr-stat-value">{{ stats.active_transits }}</div></div>
     <div class="cr-stat"><div class="cr-stat-label">Waybills</div><div class="cr-stat-value">{{ stats.waybills }}</div></div>
   </div>
+</section>
+
+<section class="admin-transit-import-card cr-section" id="import">
+  <div class="admin-transit-import-heading">
+    <div class="admin-transit-import-icon">⇧</div>
+
+    <div>
+      <h2>Import Transit Tracking Sheet</h2>
+      <p>Upload a prepared transit sheet to create and organise waybills automatically — the company for each row is matched from its Transporter Name.</p>
+    </div>
+  </div>
+
+  <form
+    method="post"
+    action="{% url 'waybills:admin_transit_import' %}"
+    enctype="multipart/form-data"
+    class="admin-transit-import-form"
+  >
+    {% csrf_token %}
+
+    <input type="file" name="file" accept=".csv,.xlsx" required>
+
+    <button type="submit" class="btn btn-outline btn-sm">
+      Upload Transit Sheet
+    </button>
+  </form>
+
+  <p class="admin-transit-import-help">
+    <strong>How it works:</strong>
+    Upload a transit tracking sheet, such as the WFP template, with one row per truck.
+    Supported columns include STO, Transporter Name, Origin, Vehicle Id, Waybill No, Driver Name,
+    Destination, MT, Commodity, and Transit Status. Each row's company is matched automatically
+    from its Transporter Name against your registered companies — rows for different companies
+    in the same file are sorted into the right company automatically, and a row whose transporter
+    doesn't match a registered company is skipped and reported. You do not need to create an LTI
+    first: rows are grouped by STO, or by LTI No. when present, and matching LTIs are found or
+    created automatically per company. Accepted formats: .csv and .xlsx.
+  </p>
 </section>
 
 <section class="cr-section" id="people">
