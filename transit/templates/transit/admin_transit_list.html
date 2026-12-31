@@ -67,7 +67,7 @@
 
   <div class="table-wrap">
     <table>
-      <thead><tr><th class="checkbox-cell"></th><th>Reference</th><th>Company</th><th>Route</th><th>Truck</th><th>Status</th><th>Truck Position</th><th>Country</th></tr></thead>
+      <thead><tr><th class="checkbox-cell"></th><th>Reference</th><th>Company</th><th>Route</th><th>Truck</th><th>Status</th><th>Truck Position</th><th>Country</th><th>Update Status</th></tr></thead>
       <tbody>
         {% for t in transits %}
         <tr>
@@ -91,14 +91,33 @@
             </div>
           </td>
           <td>{{ t.truck.get_current_country_display|default:"—" }}</td>
+          <td>
+            {# Inside the bulk form, so these belong to the row's own form below the table. #}
+            <div class="status-update-form">
+              <select name="status" form="status-form-{{ t.pk }}" aria-label="Update status for {{ t.reference_code }}">
+                {% for value, label in update_status_choices %}
+                  <option value="{{ value }}" {% if value == t.status %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" form="status-form-{{ t.pk }}" class="btn btn-outline btn-sm">Update</button>
+            </div>
+          </td>
         </tr>
         {% empty %}
-        <tr><td colspan="8"><div class="empty-state"><p>No open transits. Delivered trips are on the Delivered page.</p></div></td></tr>
+        <tr><td colspan="9"><div class="empty-state"><p>No open transits. Delivered trips are on the Delivered page.</p></div></td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </form>
+
+{# One small form per row for the Update Status column (forms cannot sit inside the bulk form). #}
+{% for t in transits %}
+<form method="post" action="{% url 'transit:admin_status_update' t.pk %}" id="status-form-{{ t.pk }}" hidden>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+</form>
+{% endfor %}
 
 {% if is_paginated %}
 <div class="mt-24">
@@ -111,6 +130,14 @@
 {# The same Edit window and position lists as the company Transits page. #}
 <style>
   .admin-position-cell { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .status-update-form { display: flex; align-items: center; gap: 8px; }
+  .status-update-form select {
+    min-height: 36px; padding: 0 10px;
+    border: 1px solid #dbe3ee; border-radius: 7px; background: #fff;
+    color: #334155; font-size: 0.82rem; font-weight: 600; outline: none;
+  }
+  .status-update-form select:focus { border-color: #60a5fa; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+  .status-update-form .btn { min-height: 36px; padding: 0 12px; white-space: nowrap; }
 </style>
 {% url 'trucks:admin_position_update' 0 as position_url %}
 {% include "includes/position_modal.html" %}

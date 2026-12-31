@@ -22,6 +22,7 @@ urlpatterns = [
     path('export/', views.AdminTransitExportView.as_view(), name='admin_export'),
     path('delivered/export/', views.AdminDeliveredExportView.as_view(), name='admin_delivered_export'),
     path('bulk-delete/', views.AdminTransitBulkDeleteView.as_view(), name='admin_bulk_delete'),
+    path('<int:pk>/update/', views.AdminTransitStatusUpdateView.as_view(), name='admin_status_update'),
     path('<int:pk>/confirm/', views.AdminTransitConfirmView.as_view(), name='admin_confirm'),
     path('<int:pk>/restore/', views.AdminTransitRestoreView.as_view(), name='admin_restore'),
     path('<int:pk>/delete/', views.AdminTransitDeleteView.as_view(), name='admin_delete'),

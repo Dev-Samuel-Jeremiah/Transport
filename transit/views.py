@@ -352,50 +352,61 @@ class CompanyDeliveredExportView(CompanyRequiredMixin, View):
         return spreadsheet_response(request, 'delivered-transits', 'Delivered', headers, rows)
 
 
+def record_status_update(request, transit):
+    """Post a tracking checkpoint from the status form and keep the transit
+    and its truck in step. Shared by the company and admin Transits pages.
+    Returns True when the update was saved."""
+    form = TransitStatusUpdateForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Could not record update. Please check the form.")
+        return False
+
+    update = form.save(commit=False)
+    update.transit = transit
+    update.source = 'MANUAL'
+    update.recorded_by = request.user
+    update.save()
+
+    transit.status = update.status
+    now = timezone.now()
+    if update.status == Transit.Status.IN_TRANSIT and not transit.actual_departure:
+        transit.actual_departure = now
+    if update.status in (Transit.Status.DELIVERED, Transit.Status.CANCELLED):
+        transit.actual_arrival = now
+    if update.status == Transit.Status.DELIVERED:
+        # Keep the country it was delivered in: the truck's own
+        # country moves on with its next trip.
+        transit.delivered_country = transit.truck.current_country
+    transit.save()
+
+    truck = transit.truck
+    if update.status == Transit.Status.IN_TRANSIT:
+        truck.status = Truck.Status.ON_TRIP
+    elif update.status in (Transit.Status.DELIVERED, Transit.Status.CANCELLED):
+        truck.status = Truck.Status.AVAILABLE
+    if update.location_text:
+        truck.last_known_location = update.location_text
+        truck.last_location_updated_at = now
+    truck.save()
+
+    if transit.status == Transit.Status.DELIVERED:
+        messages.success(
+            request,
+            f"{transit.reference_code} delivered. It has moved from Transits to Delivered.",
+        )
+    else:
+        messages.success(
+            request, f"{transit.reference_code}: status updated to {transit.get_status_display()}."
+        )
+    return True
+
+
 class CompanyTransitStatusUpdateView(CompanyRequiredMixin, View):
     """Posts a tracking checkpoint and keeps the transit + truck status in sync."""
 
     def post(self, request, pk):
         transit = get_object_or_404(Transit, pk=pk, company=self.get_company())
-        form = TransitStatusUpdateForm(request.POST)
-        if form.is_valid():
-            update = form.save(commit=False)
-            update.transit = transit
-            update.source = 'MANUAL'
-            update.recorded_by = request.user
-            update.save()
-
-            transit.status = update.status
-            now = timezone.now()
-            if update.status == Transit.Status.IN_TRANSIT and not transit.actual_departure:
-                transit.actual_departure = now
-            if update.status in (Transit.Status.DELIVERED, Transit.Status.CANCELLED):
-                transit.actual_arrival = now
-            if update.status == Transit.Status.DELIVERED:
-                # Keep the country it was delivered in: the truck's own
-                # country moves on with its next trip.
-                transit.delivered_country = transit.truck.current_country
-            transit.save()
-
-            truck = transit.truck
-            if update.status == Transit.Status.IN_TRANSIT:
-                truck.status = Truck.Status.ON_TRIP
-            elif update.status in (Transit.Status.DELIVERED, Transit.Status.CANCELLED):
-                truck.status = Truck.Status.AVAILABLE
-            if update.location_text:
-                truck.last_known_location = update.location_text
-                truck.last_location_updated_at = now
-            truck.save()
-
-            if transit.status == Transit.Status.DELIVERED:
-                messages.success(
-                    request,
-                    f"{transit.reference_code} delivered. It has moved from Transits to Delivered.",
-                )
-            else:
-                messages.success(request, f"Status updated to {transit.get_status_display()}.")
-        else:
-            messages.error(request, "Could not record update. Please check the form.")
+        record_status_update(request, transit)
 
         next_url = request.POST.get('next')
         if next_url and url_has_allowed_host_and_scheme(
@@ -462,6 +473,9 @@ class AdminTransitListView(AdminRequiredMixin, ListView):
             choice for choice in Transit.Status.choices if choice[0] != Transit.Status.DELIVERED
         ]
         ctx['position_lists'] = position_lists()
+        # The row's Update Status dropdown offers every status, Delivered
+        # included, as on the company page.
+        ctx['update_status_choices'] = Transit.Status.choices
         return ctx
 
     def paginate_queryset(self, queryset, page_size):
@@ -475,6 +489,16 @@ class AdminTransitListView(AdminRequiredMixin, ListView):
         )
         page = paginator.get_page(self.request.GET.get(self.page_kwarg))
         return paginator, page, page.object_list, page.has_other_pages()
+
+
+class AdminTransitStatusUpdateView(AdminRequiredMixin, View):
+    """The Update Status dropdown on the admin Transits page, for any
+    company's open trip. Same rules as the company page."""
+
+    def post(self, request, pk):
+        transit = get_object_or_404(Transit, pk=pk, is_archived=False)
+        record_status_update(request, transit)
+        return redirect(_safe_next(request, 'transit:admin_list'))
 
 
 class AdminTransitExportView(AdminRequiredMixin, View):
