@@ -96,7 +96,7 @@
 
   <div class="table-wrap">
     <table>
-      <thead><tr><th class="checkbox-cell"></th><th>Reference</th><th>Company</th><th>Route</th><th>Truck</th><th>Status</th><th>Truck Position</th><th>Country</th><th>Update Status</th></tr></thead>
+      <thead><tr><th class="checkbox-cell"></th><th>Reference</th><th>Company</th><th>Route</th><th>Truck</th><th>MT</th><th>Status</th><th>Truck Position</th><th>Country</th><th>Update Status</th></tr></thead>
       <tbody>
         {% for t in transits %}
         <tr>
@@ -107,6 +107,7 @@
           <td><a href="{% url 'companies:detail' t.company.pk %}">{{ t.company.name }}</a></td>
           <td>{{ t.origin|default:"—" }} → {{ t.destination|default:"—" }}</td>
           <td class="mono">{{ t.truck.registration_number }}</td>
+          <td class="mt-cell">{% if t.display_weight_mt %}{{ t.display_weight_mt|floatformat:"3g" }}MT{% else %}<span class="text-muted">—</span>{% endif %}</td>
           <td><span class="badge {% if t.status == 'DELIVERED' %}badge-ok{% elif t.status == 'CANCELLED' %}badge-danger{% elif t.status == 'IN_TRANSIT' %}badge-info{% else %}badge-neutral{% endif %}">{{ t.get_status_display }}</span></td>
           <td>
             <div class="admin-position-cell">
@@ -133,7 +134,7 @@
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="9"><div class="empty-state"><p>No open transits. Delivered trips are on the Delivered page.</p></div></td></tr>
+        <tr><td colspan="10"><div class="empty-state"><p>No open transits. Delivered trips are on the Delivered page.</p></div></td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -159,6 +160,7 @@
 {# The same Edit window and position lists as the company Transits page. #}
 <style>
   .admin-position-cell { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .mt-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .status-update-form { display: flex; align-items: center; gap: 8px; }
   .status-update-form select {
     min-height: 36px; padding: 0 10px;
