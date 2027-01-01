@@ -7,6 +7,8 @@ from django.urls import reverse_lazy
 from django.views.generic import CreateView, DetailView, ListView, UpdateView, View
 
 from accounts.permissions import AdminRequiredMixin, CompanyRequiredMixin
+from transit.sync import sync_trips
+from trucks.trip_status import label_trip_status, with_trip_status
 
 from .forms import CompanyDocumentForm, CompanyEditForm, CompanyRegistrationForm
 from .models import Company
@@ -86,7 +88,11 @@ class CompanyDetailView(AdminRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx['documents'] = self.object.documents.all()
-        ctx['trucks'] = self.object.trucks.select_related('assigned_driver')
+        # Each truck with its latest trip's status, as the Transits page shows it.
+        sync_trips(self.request.user, self.object)
+        ctx['trucks'] = label_trip_status(
+            with_trip_status(self.object.trucks.select_related('assigned_driver'))
+        )
         ctx['users'] = self.object.users.order_by('username')
         ctx['document_form'] = CompanyDocumentForm()
         return ctx

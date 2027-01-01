@@ -157,8 +157,106 @@
     text-decoration: none;
   }
 
-  .list-row-name .truck-driver {
-    margin-left: 10px;
+  /* Trucks box: a full-width table under the card header. */
+  .fleet-table-wrap {
+    overflow-x: auto;
+    /* Clip the last row to the card's rounded bottom corners. */
+    border-radius: 0 0 13px 13px;
+  }
+
+  .fleet-table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+  }
+
+  .fleet-table thead th {
+    padding: 11px 22px;
+    border-bottom: 1px solid var(--slate-200);
+    background: #f8fafc;
+    color: var(--slate-500);
+    font-size: 0.68rem;
+    font-weight: 750;
+    letter-spacing: 0.08em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .fleet-table tbody td {
+    padding: 13px 22px;
+    border-bottom: 1px solid var(--slate-100);
+    color: var(--slate-800);
+    vertical-align: middle;
+  }
+
+  .fleet-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .fleet-table tbody tr {
+    transition: background-color 0.15s ease;
+  }
+
+  .fleet-table tbody tr:nth-child(even) {
+    background: #fbfcfe;
+  }
+
+  .fleet-table tbody tr:hover {
+    background: var(--blue-100);
+  }
+
+  .fleet-plate {
+    display: inline-block;
+    padding: 4px 9px;
+    border: 1px solid var(--slate-200);
+    border-radius: 7px;
+    background: #ffffff;
+    color: var(--slate-800);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .fleet-plate:hover {
+    border-color: var(--blue-500);
+    color: var(--blue-500);
+  }
+
+  .fleet-driver {
+    color: var(--slate-800);
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .fleet-driver:hover {
+    color: var(--blue-500);
+  }
+
+  .fleet-position {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--slate-600, #475569);
+  }
+
+  .fleet-position svg {
+    flex: none;
+    color: var(--slate-400, #94a3b8);
+  }
+
+  .fleet-none {
+    color: var(--slate-400, #94a3b8);
+    font-style: italic;
+  }
+
+  .fleet-table td:last-child,
+  .fleet-table th:last-child {
+    white-space: nowrap;
   }
 
   .list-row-name a:hover {
@@ -289,25 +387,58 @@
               <circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>
             </svg>
           </span>
-          <h2>Trucks ({{ trucks.count }})</h2>
+          <h2>Trucks ({{ trucks|length }})</h2>
         </div>
       </div>
-      <div class="info-card-body">
-        {% if trucks %}
-          {% for t in trucks %}
-            <div class="list-row">
-              <span class="list-row-name">
-                <a class="mono" href="{% url 'trucks:admin_detail' t.pk %}">{{ t.registration_number }}</a>
-                {% if t.assigned_driver %}<a class="truck-driver" href="{% url 'drivers:detail' t.assigned_driver.pk %}">{{ t.assigned_driver.full_name }}</a>{% endif %}
-              </span>
-              <span class="text-muted">{{ t.last_known_location|default:"No location yet" }}</span>
-              <span class="badge {% if t.status == 'AVAILABLE' %}badge-ok{% elif t.status == 'ON_TRIP' %}badge-info{% else %}badge-neutral{% endif %}">{{ t.get_status_display }}</span>
-            </div>
-          {% endfor %}
-        {% else %}
+      {% if trucks %}
+        <div class="fleet-table-wrap">
+          <table class="fleet-table">
+            <thead>
+              <tr>
+                <th scope="col">Truck</th>
+                <th scope="col">Driver</th>
+                <th scope="col">Truck Position</th>
+                <th scope="col">Transit Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for t in trucks %}
+                <tr>
+                  <td>
+                    <a class="fleet-plate" href="{% url 'trucks:admin_detail' t.pk %}">{{ t.registration_number }}</a>
+                  </td>
+                  <td>
+                    {% if t.assigned_driver %}
+                      <a class="fleet-driver" href="{% url 'drivers:detail' t.assigned_driver.pk %}">{{ t.assigned_driver.full_name }}</a>
+                    {% else %}
+                      <span class="fleet-none">Unassigned</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if t.last_known_location %}
+                      <span class="fleet-position">
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>
+                        {{ t.last_known_location }}
+                      </span>
+                    {% else %}
+                      <span class="fleet-none">No position yet</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {# The latest trip's status, worded and coloured as on the Transits page. #}
+                    {% if not t.trip_status %}<span class="badge badge-neutral">No trip</span>
+                    {% else %}<span class="badge {% if t.trip_status == 'DELIVERED' %}badge-ok{% elif t.trip_status == 'CANCELLED' %}badge-danger{% elif t.trip_status == 'IN_TRANSIT' %}badge-info{% else %}badge-neutral{% endif %}">{{ t.trip_status_label }}</span>{% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="info-card-body">
           <p class="list-empty">This company hasn't added any trucks yet.</p>
-        {% endif %}
-      </div>
+        </div>
+      {% endif %}
     </section>
   </div>
 
