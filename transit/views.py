@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.db.models import Count, F, OuterRef, Subquery, Sum
 from django.shortcuts import get_object_or_404, redirect
@@ -8,6 +10,7 @@ from django.views.generic import DetailView, ListView, View
 
 from accounts.permissions import AdminRequiredMixin, CompanyRequiredMixin
 from companies.models import Company
+from trucks import gps
 from trucks.forms import TruckLocationUpdateForm
 from trucks.models import Truck
 
@@ -333,6 +336,9 @@ class AdminTransitListView(AdminRequiredMixin, ListView):
         # having to open its own Transits page first.
         sync_trips(self.request.user)
         backfill_transit_weights(Transit.objects.all())
+        # Live GPS positions (only when GPS_API_URL/GPS_API_TOKEN are set,
+        # at most every couple of minutes). Truck Position is not touched.
+        gps.sync_if_due()
         return admin_register_queryset(self.request.GET)
 
     def get_context_data(self, **kwargs):
@@ -357,6 +363,8 @@ class AdminTransitListView(AdminRequiredMixin, ListView):
 
         ctx.update(register_totals(self.object_list))
         ctx['transits'] = ctx['object_list'] = attach_days_in_transit(ctx['transits'])
+        # A GPS fix newer than this shows a green "live" dot.
+        ctx['gps_fresh_after'] = timezone.now() - timedelta(minutes=30)
 
         # Prev / Next keep the filters.
         query = self.request.GET.copy()

@@ -96,7 +96,7 @@
 
   <div class="table-wrap">
     <table>
-      <thead><tr><th class="checkbox-cell"></th><th>Company</th><th>Route</th><th>Truck</th><th>MT</th><th>Status</th><th>Days in Transit</th><th>Truck Position</th><th>Country</th><th>Update Status</th></tr></thead>
+      <thead><tr><th class="checkbox-cell"></th><th>Company</th><th>Route</th><th>Truck</th><th>MT</th><th>Status</th><th>Days in Transit</th><th>Truck Position</th><th>GPS Live Position</th><th>Country</th><th>Update Status</th></tr></thead>
       <tbody>
         {% for t in transits %}
         <tr>
@@ -121,6 +121,21 @@
                       data-truck-location="{{ t.truck.last_known_location }}">Edit</button>
             </div>
           </td>
+          <td class="gps-cell">
+            {% with tr=t.truck %}
+              {% if tr.latitude and tr.longitude %}
+                <a class="gps-link" href="https://www.google.com/maps?q={{ tr.latitude|stringformat:'s' }},{{ tr.longitude|stringformat:'s' }}" target="_blank" rel="noopener" title="Open on the map">
+                  <span class="gps-dot{% if tr.gps_last_ping_at and tr.gps_last_ping_at > gps_fresh_after %} is-live{% endif %}" aria-hidden="true"></span>
+                  {% if tr.gps_address %}{{ tr.gps_address|truncatechars:60 }}{% else %}{{ tr.latitude|floatformat:5 }}, {{ tr.longitude|floatformat:5 }}{% endif %}
+                </a>
+                <span class="gps-meta">{% if tr.gps_last_ping_at %}{{ tr.gps_last_ping_at|timesince }} ago{% endif %}{% if tr.gps_speed_kmh is not None %} · {% if tr.gps_speed_kmh < 1 %}Stopped{% else %}{{ tr.gps_speed_kmh|floatformat:0 }} km/h{% endif %}{% endif %}</span>
+              {% elif tr.gps_device_id %}
+                <span class="text-muted">Waiting for signal</span>
+              {% else %}
+                <span class="text-muted">No GPS</span>
+              {% endif %}
+            {% endwith %}
+          </td>
           <td>{{ t.truck.get_current_country_display|default:"—" }}</td>
           <td>
             {# Inside the bulk form, so these belong to the row's own form below the table. #}
@@ -135,7 +150,7 @@
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="10"><div class="empty-state"><p>No open transits. Delivered trips are on the Delivered page.</p></div></td></tr>
+        <tr><td colspan="11"><div class="empty-state"><p>No open transits. Delivered trips are on the Delivered page.</p></div></td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -162,6 +177,12 @@
 <style>
   .admin-position-cell { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
   .mt-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .gps-cell { min-width: 170px; }
+  .gps-link { display: inline-flex; align-items: center; gap: 6px; color: #1d4ed8; font-weight: 600; text-decoration: none; }
+  .gps-link:hover { text-decoration: underline; }
+  .gps-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #94a3b8; }
+  .gps-dot.is-live { background: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18); }
+  .gps-meta { display: block; margin-top: 2px; color: #64748b; font-size: 0.75rem; white-space: nowrap; }
   .days-cell { white-space: nowrap; font-weight: 750; color: #0f172a; font-variant-numeric: tabular-nums; }
   .status-update-form { display: flex; align-items: center; gap: 8px; }
   .status-update-form select {

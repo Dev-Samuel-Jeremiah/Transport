@@ -91,6 +91,8 @@ class Truck(models.Model):
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     gps_last_ping_at = models.DateTimeField(null=True, blank=True)
+    gps_address = models.CharField(max_length=255, blank=True, help_text="Address of the last GPS fix, from the GPS server.")
+    gps_speed_kmh = models.DecimalField(max_digits=6, decimal_places=1, null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
