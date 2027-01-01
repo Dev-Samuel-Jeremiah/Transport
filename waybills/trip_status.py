@@ -15,8 +15,11 @@ Transits page words it: "Offloaded" there reads "Delivered".
 
 from collections import Counter, defaultdict
 
+from django.utils import timezone
+
 from transit.models import Transit
 
+from .dates import days_since_departure
 from .models import Waybill
 
 # The waybill's own status, in the Transits page's words.
@@ -83,6 +86,19 @@ def attach_trip_status(waybills):
     for w in waybills:
         w.trip_status = effective_status(w, trip_map)
         w.trip_status_label = STATUS_LABELS[w.trip_status]
+    return waybills
+
+
+def attach_days_in_transit(waybills):
+    """Give each waybill (already through attach_trip_status) `days_in_transit`:
+    days from its departure date to today while the trip is still open; None
+    for a delivered or cancelled waybill, or a date that cannot be read.
+    Used by the waybill tables and their Excel/CSV downloads."""
+    today = timezone.localdate()
+    for w in waybills:
+        w.days_in_transit = (
+            None if w.trip_status in FINISHED else days_since_departure(w.date, today)
+        )
     return waybills
 
 

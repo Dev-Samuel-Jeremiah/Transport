@@ -28,6 +28,9 @@ WAYBILL_COLUMNS = [
     ('Transit Status', 'status'),
 ]
 
+# Downloads only (imports ignore it): days on the road, as the tables show it.
+WAYBILL_DAYS_COLUMN = 'Days In Transit'
+
 # Extra columns shown only on exports that span multiple companies/LTIs.
 WAYBILL_LTI_COLUMN = ('LTI No', 'lti_number')
 WAYBILL_COMPANY_COLUMN = ('Company', 'company_name')
@@ -81,6 +84,7 @@ def _waybill_row(w, include_lti=False, include_company=False):
         w.origin, w.destination, w.commodity,
         w.weight_mt if w.weight_mt is not None else '',
         getattr(w, 'trip_status_label', None) or w.get_status_display(),
+        w.days_in_transit if getattr(w, 'days_in_transit', None) is not None else '',
     ]
     if include_lti:
         row.append(w.lti.lti_number)
@@ -90,13 +94,14 @@ def _waybill_row(w, include_lti=False, include_company=False):
 
 
 def waybill_export_rows(queryset, include_lti=False, include_company=False):
-    headers = [h for h, _ in WAYBILL_COLUMNS]
+    headers = [h for h, _ in WAYBILL_COLUMNS] + [WAYBILL_DAYS_COLUMN]
     if include_lti:
         headers.append(WAYBILL_LTI_COLUMN[0])
     if include_company:
         headers.append(WAYBILL_COMPANY_COLUMN[0])
-    from .trip_status import attach_trip_status
-    rows = [_waybill_row(w, include_lti, include_company) for w in attach_trip_status(queryset)]
+    from .trip_status import attach_days_in_transit, attach_trip_status
+    waybills = attach_days_in_transit(attach_trip_status(queryset))
+    rows = [_waybill_row(w, include_lti, include_company) for w in waybills]
     return headers, rows
 
 
