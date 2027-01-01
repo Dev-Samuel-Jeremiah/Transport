@@ -509,7 +509,6 @@
       <table>
         <thead>
           <tr>
-            <th>Route</th>
             <th>Truck</th>
             <th>Driver</th>
             <th>MT</th>
@@ -523,10 +522,6 @@
         <tbody>
           {% for t in transits %}
           <tr>
-            <td class="route-cell" data-label="Route">
-              {{ t.origin|default:"—" }}<span class="arrow">→</span>{{ t.destination|default:"—" }}
-            </td>
-
             <td class="mono vehicle-cell" data-label="Truck">
               {# The plate opens the trip, now the Reference column is gone. #}
               <a class="table-link mono" href="{% url 'transit:company_detail' t.pk %}" title="Open trip {{ t.reference_code }}">{{ t.truck.registration_number }}</a>

@@ -96,19 +96,20 @@
 
   <div class="table-wrap">
     <table>
-      <thead><tr><th class="checkbox-cell"></th><th>Reference</th><th>Company</th><th>Route</th><th>Truck</th><th>MT</th><th>Status</th><th>Truck Position</th><th>Country</th><th>Update Status</th></tr></thead>
+      <thead><tr><th class="checkbox-cell"></th><th>Company</th><th>Route</th><th>Truck</th><th>MT</th><th>Status</th><th>Days in Transit</th><th>Truck Position</th><th>Country</th><th>Update Status</th></tr></thead>
       <tbody>
         {% for t in transits %}
         <tr>
           <td class="checkbox-cell">
             <input type="checkbox" name="transit_ids" value="{{ t.pk }}" class="row-checkbox">
           </td>
-          <td><a class="mono" href="{% url 'transit:admin_detail' t.pk %}">{{ t.reference_code }}</a></td>
           <td><a href="{% url 'companies:detail' t.company.pk %}">{{ t.company.name }}</a></td>
           <td>{{ t.origin|default:"—" }} → {{ t.destination|default:"—" }}</td>
-          <td class="mono">{{ t.truck.registration_number }}</td>
+          {# The plate opens the trip, now the Reference column is gone. #}
+          <td><a class="mono" href="{% url 'transit:admin_detail' t.pk %}" title="Open trip {{ t.reference_code }}">{{ t.truck.registration_number }}</a></td>
           <td class="mt-cell">{% if t.display_weight_mt %}{{ t.display_weight_mt|floatformat:"3g" }}MT{% else %}<span class="text-muted">—</span>{% endif %}</td>
           <td><span class="badge {% if t.status == 'DELIVERED' %}badge-ok{% elif t.status == 'CANCELLED' %}badge-danger{% elif t.status == 'IN_TRANSIT' %}badge-info{% else %}badge-neutral{% endif %}">{{ t.get_status_display }}</span></td>
+          <td class="days-cell">{% if t.days_in_transit is None %}<span class="text-muted">—</span>{% else %}{{ t.days_in_transit }} day{{ t.days_in_transit|pluralize }}{% endif %}</td>
           <td>
             <div class="admin-position-cell">
               <span class="position-text text-muted">{{ t.truck.last_known_location|default:"—" }}</span>
@@ -161,6 +162,7 @@
 <style>
   .admin-position-cell { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
   .mt-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .days-cell { white-space: nowrap; font-weight: 750; color: #0f172a; font-variant-numeric: tabular-nums; }
   .status-update-form { display: flex; align-items: center; gap: 8px; }
   .status-update-form select {
     min-height: 36px; padding: 0 10px;

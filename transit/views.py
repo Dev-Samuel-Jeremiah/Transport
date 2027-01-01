@@ -15,7 +15,7 @@ from .export import delivered_export_rows, spreadsheet_response, transit_export_
 from .filters import NO_POSITION, apply_delivered_filters, apply_transit_filters
 from .forms import TransitInlineStatusForm, TransitStatusUpdateForm
 from .models import Transit
-from .services import backfill_transit_weights
+from .services import attach_days_in_transit, backfill_transit_weights
 from .sync import sync_trips
 
 
@@ -356,6 +356,7 @@ class AdminTransitListView(AdminRequiredMixin, ListView):
         ctx['filtering'] = any(self.request.GET.get(k) for k in ('status', 'company', 'position'))
 
         ctx.update(register_totals(self.object_list))
+        ctx['transits'] = ctx['object_list'] = attach_days_in_transit(ctx['transits'])
 
         # Prev / Next keep the filters.
         query = self.request.GET.copy()
