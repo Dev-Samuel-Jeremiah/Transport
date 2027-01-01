@@ -157,6 +157,10 @@
     text-decoration: none;
   }
 
+  .list-row-name .truck-driver {
+    margin-left: 10px;
+  }
+
   .list-row-name a:hover {
     color: var(--blue-500);
   }
@@ -281,32 +285,6 @@
         <div class="info-card-heading">
           <span class="info-card-icon">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9">
-              <circle cx="12" cy="8" r="3.3"/><path d="M5 20c.6-3.5 3-5.3 7-5.3s6.4 1.8 7 5.3"/>
-            </svg>
-          </span>
-          <h2>Drivers ({{ drivers.count }})</h2>
-        </div>
-      </div>
-      <div class="info-card-body">
-        {% if drivers %}
-          {% for d in drivers %}
-            <div class="list-row">
-              <span class="list-row-name"><a href="{% url 'drivers:detail' d.pk %}">{{ d.full_name }}</a></span>
-              <span class="mono text-muted">{{ d.license_number }}</span>
-              <span class="badge {% if d.status == 'ACTIVE' %}badge-ok{% elif d.status == 'ON_TRIP' %}badge-info{% else %}badge-neutral{% endif %}">{{ d.get_status_display }}</span>
-            </div>
-          {% endfor %}
-        {% else %}
-          <p class="list-empty">No drivers registered under this company yet.</p>
-        {% endif %}
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="info-card-header">
-        <div class="info-card-heading">
-          <span class="info-card-icon">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9">
               <path d="M3 5h11v11H3zM14 9h4l3 3v4h-7z"/>
               <circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>
             </svg>
@@ -318,7 +296,10 @@
         {% if trucks %}
           {% for t in trucks %}
             <div class="list-row">
-              <span class="list-row-name mono"><a href="{% url 'trucks:admin_detail' t.pk %}">{{ t.registration_number }}</a></span>
+              <span class="list-row-name">
+                <a class="mono" href="{% url 'trucks:admin_detail' t.pk %}">{{ t.registration_number }}</a>
+                {% if t.assigned_driver %}<a class="truck-driver" href="{% url 'drivers:detail' t.assigned_driver.pk %}">{{ t.assigned_driver.full_name }}</a>{% endif %}
+              </span>
               <span class="text-muted">{{ t.last_known_location|default:"No location yet" }}</span>
               <span class="badge {% if t.status == 'AVAILABLE' %}badge-ok{% elif t.status == 'ON_TRIP' %}badge-info{% else %}badge-neutral{% endif %}">{{ t.get_status_display }}</span>
             </div>

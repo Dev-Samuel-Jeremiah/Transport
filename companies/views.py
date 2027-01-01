@@ -86,8 +86,7 @@ class CompanyDetailView(AdminRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx['documents'] = self.object.documents.all()
-        ctx['drivers'] = self.object.drivers.all()
-        ctx['trucks'] = self.object.trucks.all()
+        ctx['trucks'] = self.object.trucks.select_related('assigned_driver')
         ctx['users'] = self.object.users.order_by('username')
         ctx['document_form'] = CompanyDocumentForm()
         return ctx
