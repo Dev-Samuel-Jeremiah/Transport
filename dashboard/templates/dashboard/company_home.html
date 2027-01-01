@@ -3,6 +3,21 @@
 
 {% block content %}
 {% include "includes/dashboard_styles.html" %}
+<style>
+  /* Your Fleet: plate, then the driver's name on the same line. */
+  .fleet-title a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .fleet-title a:hover {
+    color: var(--ad-primary);
+  }
+
+  .fleet-driver {
+    margin-left: 8px;
+  }
+</style>
 
 <div class="admin-dashboard">
 
@@ -203,10 +218,11 @@
             {% for truck in trucks %}
               <li>
                 <div class="ad-list-main">
-                  <a class="ad-list-title mono" href="{% url 'trucks:company_detail' truck.pk %}">{{ truck.registration_number }}</a>
-                  <span class="ad-list-sub">
-                    {% if truck.assigned_driver %}{{ truck.assigned_driver.full_name }} · {% endif %}{{ truck.last_known_location|default:"No location yet" }}
-                  </span>
+                  <div class="ad-list-title fleet-title">
+                    <a class="mono" href="{% url 'trucks:company_detail' truck.pk %}">{{ truck.registration_number }}</a>
+                    {% if truck.assigned_driver %}<span class="fleet-driver">{{ truck.assigned_driver.full_name }}</span>{% endif %}
+                  </div>
+                  <span class="ad-list-sub">{{ truck.last_known_location|default:"No location yet" }}</span>
                 </div>
                 {# The latest trip's status, worded and coloured as on the Transits page. #}
                 {% if not truck.trip_status %}<span class="badge badge-neutral">No trip</span>
