@@ -21,6 +21,8 @@ DELIVERED_COLUMNS = [
 ]
 
 COMPANY_COLUMN = 'Company'
+# Admin download only, after Status, as on the admin Transits page.
+DAYS_COLUMN = 'Days in Transit'
 
 
 def _dt(value):
@@ -35,7 +37,7 @@ def _weight(transit):
     return weight if weight is not None else ''
 
 
-def _transit_row(t, include_company=False):
+def _transit_row(t, include_company=False, include_days=False):
     row = [
         t.reference_code,
         t.origin,
@@ -52,6 +54,9 @@ def _transit_row(t, include_company=False):
         _dt(t.actual_arrival),
         _dt(t.created_at),
     ]
+    if include_days:
+        days = getattr(t, 'days_in_transit', None)
+        row.insert(TRANSIT_COLUMNS.index('Status') + 1, days if days is not None else '')
     if include_company:
         row.insert(1, t.company.name)
     return row
@@ -75,11 +80,15 @@ def _delivered_row(t, include_company=False):
     return row
 
 
-def transit_export_rows(queryset, include_company=False):
+def transit_export_rows(queryset, include_company=False, include_days=False):
     headers = list(TRANSIT_COLUMNS)
+    if include_days:
+        from .services import attach_days_in_transit
+        headers.insert(TRANSIT_COLUMNS.index('Status') + 1, DAYS_COLUMN)
+        queryset = attach_days_in_transit(queryset)
     if include_company:
         headers.insert(1, COMPANY_COLUMN)
-    return headers, [_transit_row(t, include_company) for t in queryset]
+    return headers, [_transit_row(t, include_company, include_days) for t in queryset]
 
 
 def delivered_export_rows(queryset, include_company=False):

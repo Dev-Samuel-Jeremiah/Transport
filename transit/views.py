@@ -396,7 +396,7 @@ class AdminTransitExportView(AdminRequiredMixin, View):
         backfill_transit_weights(Transit.objects.all())
         qs = admin_register_queryset(request.GET)
 
-        headers, rows = transit_export_rows(qs, include_company=True)
+        headers, rows = transit_export_rows(qs, include_company=True, include_days=True)
         return spreadsheet_response(request, 'transits-all', 'Transits', headers, rows)
 
 
