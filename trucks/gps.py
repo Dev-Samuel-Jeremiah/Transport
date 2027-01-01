@@ -6,8 +6,9 @@ Set in the server's .env file, never in the code:
     GPS_API_TOKEN=<token generated in GateGPS account settings>
 
 A truck is matched to a GPS device by its GPS device ID (the device's
-"Identifier"/IMEI in Traccar), or else by the device name being the truck's
-plate number ("DKA 992 YF"). A name match fills in the truck's GPS device ID.
+"Identifier"/IMEI in Traccar), or else by the device name containing the
+truck's plate ("NURA - NNR-482XA" for NNR 482 XA; spaces and dashes ignored).
+A name match fills in the truck's GPS device ID.
 
 Only the GPS fields are written (latitude, longitude, gps_address,
 gps_speed_kmh, gps_last_ping_at, and a missing gps_device_id). The manual
@@ -28,6 +29,7 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 SYNC_EVERY_SECONDS = 120
+MIN_PLATE_CHARS = 6
 TIMEOUT_SECONDS = 8
 KNOTS_TO_KMH = Decimal('1.852')
 _CACHE_KEY = 'gps:last-sync'
@@ -77,6 +79,17 @@ def _decimal(value, places):
         return None
 
 
+def _device_named_for(plate, named):
+    """The one device whose name contains the plate ("NURA - NNR-482XA" for
+    NNR 482 XA). Plates under 6 characters, or found in more than one device
+    name, are not matched, to avoid linking the wrong tracker."""
+    key = _plate_key(plate)
+    if len(key) < MIN_PLATE_CHARS:
+        return None
+    hits = [device for name, device in named if key in name]
+    return hits[0] if len(hits) == 1 else None
+
+
 def apply_positions(devices, positions, trucks):
     """Copy each device's latest position onto its truck. Returns the number
     of trucks updated. Pure data in, so it can be tested without a server."""
@@ -89,19 +102,17 @@ def apply_positions(devices, positions, trucks):
         if device_id not in latest or (when and latest[device_id][0] and when > latest[device_id][0]):
             latest[device_id] = (when, pos)
 
-    by_identifier, by_plate = {}, {}
+    by_identifier = {}
     for device in devices:
         identifier = str(device.get('uniqueId') or '').strip()
         if identifier:
             by_identifier[identifier] = device
-        plate = _plate_key(device.get('name'))
-        if plate:
-            by_plate.setdefault(plate, device)
+    named = [(_plate_key(d.get('name')), d) for d in devices]
 
     updated = 0
     for truck in trucks:
         device = by_identifier.get((truck.gps_device_id or '').strip()) \
-            or by_plate.get(_plate_key(truck.registration_number))
+            or _device_named_for(truck.registration_number, named)
         if device is None or device.get('id') not in latest:
             continue
         when, pos = latest[device['id']]
